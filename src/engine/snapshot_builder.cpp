@@ -95,6 +95,8 @@ void SnapshotBuilder::fill_instruments(const model::Document& doc, std::uint32_t
         b.drum = inst.drum;
         b.gb = inst.gb;
         b.snes = inst.snes;
+        b.epiano = inst.epiano;
+        b.piano = inst.piano;
         b.brr = inst.brr.get();
         s.brr_refs[ii] = inst.brr;
         s.sample_refs[ii] = inst.sample;

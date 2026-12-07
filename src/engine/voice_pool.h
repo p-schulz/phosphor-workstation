@@ -7,10 +7,11 @@
 #include <span>
 
 #include "engine/drum_voice.h"
+#include "engine/epiano_voice.h"
 #include "engine/gb_voice.h"
-#include "engine/snes_voice.h"
 #include "engine/messages.h"
 #include "engine/sampler_voice.h"
+#include "engine/snes_voice.h"
 #include "engine/synth_voice.h"
 #include "engine/wave_voice.h"
 
@@ -94,7 +95,7 @@ public:
 
 private:
     enum class Stage : std::uint8_t { Off, Attack, Sustain, Release };
-    enum class Kind : std::uint8_t { Test, Sampler, Wave, Synth, Drum, Gb, Snes };
+    enum class Kind : std::uint8_t { Test, Sampler, Wave, Synth, Drum, Gb, Snes, Epiano };
     struct Voice {
         Stage stage = Stage::Off;
         TestWave wave = TestWave::Sine;
@@ -115,6 +116,7 @@ private:
         DrumVoice dv;
         GbVoice gb;
         SnesVoice snes;
+        EpianoVoice ep;
         int gb_channel = -1; // STRICT GB: hardware channel 0..3
     };
 
@@ -135,6 +137,8 @@ private:
             return v.gb.level();
         case Kind::Snes:
             return v.snes.level();
+        case Kind::Epiano:
+            return v.ep.level();
         case Kind::Test:
             break;
         }

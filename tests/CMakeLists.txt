@@ -28,6 +28,7 @@ add_executable(phosphor_tests
     unit/test_settings.cpp
     unit/test_side_keys.cpp
     unit/test_synthesis.cpp
+    unit/test_keys.cpp
     unit/test_ui.cpp
     unit/test_vapor.cpp
     unit/test_viewport.cpp

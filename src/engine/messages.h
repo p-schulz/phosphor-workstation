@@ -151,6 +151,8 @@ struct SamplerBlock {
     model::GbParams gb;
     model::SnesParams snes;
     const model::BrrSample* brr = nullptr;
+    model::EpianoParams epiano;
+    model::PianoParams piano;
     PluginInstance* plugin = nullptr; // PLUGIN (M10): the instrument plugin (held in plugin_refs)
 
     // Something to play (else live notes fall back to the test sine).
@@ -164,6 +166,8 @@ struct SamplerBlock {
             return brr != nullptr || (snes.preview_original && sample != nullptr);
         case model::InstrumentKind::Plugin:
             return plugin != nullptr;
+        case model::InstrumentKind::Piano:
+            return false; // M12 K3: the string model is not there yet
         default:
             return true;
         }

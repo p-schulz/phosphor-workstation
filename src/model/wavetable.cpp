@@ -156,8 +156,24 @@ const char* kind_name(InstrumentKind k) {
         return "SNES";
     case InstrumentKind::Plugin:
         return "PLUGIN";
+    case InstrumentKind::Epiano:
+        return "EPIANO";
+    case InstrumentKind::Piano:
+        return "PIANO";
     }
     return "SAMPLER";
+}
+
+const char* epiano_model_name(EpianoModel m) {
+    switch (m) {
+    case EpianoModel::Tine:
+        return "TINE";
+    case EpianoModel::Reed:
+        return "REED";
+    case EpianoModel::Fm:
+        return "FM";
+    }
+    return "TINE";
 }
 
 const char* drum_type_name(DrumType t) {
@@ -235,6 +251,13 @@ Instrument make_instrument(InstrumentKind kind, std::string name) {
         break;
     case InstrumentKind::Snes:
         inst.sampler.vel_to_amp = 0.5f;
+        break;
+    case InstrumentKind::Epiano:
+    case InstrumentKind::Piano:
+        // The model makes attack, decay and velocity response; the envelope only ends a voice
+        // that is still sounding long after its damper (or a pedal-held note).
+        inst.sampler.amp = Adsr{0.5f, 10.0f, 1.0f, 3000.0f};
+        inst.sampler.vel_to_amp = 0.0f;
         break;
     case InstrumentKind::Sampler:
     case InstrumentKind::Plugin: // the plugin itself is chosen on Page X (M10)

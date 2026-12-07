@@ -1,0 +1,875 @@
+{
+  "app": "PHOSPHOR",
+  "currentInstrument": 0,
+  "instruments": [
+    {
+      "amp": {
+        "attackMs": 0.5,
+        "decayMs": 10.0,
+        "sustain": 1.0,
+        "releaseMs": 3000.0
+      },
+      "cutoffHz": 8000.0,
+      "envAmount": 0.0,
+      "filter": "OFF",
+      "filterEnv": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 0.0
+      },
+      "fineCents": 0.0,
+      "interp": "HERMITE",
+      "keyTrack": 0.0,
+      "kind": "EPIANO",
+      "loop": "OFF",
+      "loopEnd": 0,
+      "loopStart": 0,
+      "name": "TINE",
+      "pan": 0.0,
+      "resonance": 0.0,
+      "rootNote": 60,
+      "sample": null,
+      "velToAmp": 0.0,
+      "velToCutoff": 0.0,
+      "volumeDb": 0.0,
+      "epiano": {
+        "model": "TINE",
+        "hardness": 0.5,
+        "bell": 0.5,
+        "decay": 1.0,
+        "pickup": 0.6,
+        "drive": 0.4,
+        "damperMs": 150.0,
+        "noise": 0.3,
+        "fmRatio": 14.0,
+        "fmIndex": 1.0
+      }
+    },
+    {
+      "amp": {
+        "attackMs": 0.5,
+        "decayMs": 10.0,
+        "sustain": 1.0,
+        "releaseMs": 3000.0
+      },
+      "cutoffHz": 8000.0,
+      "envAmount": 0.0,
+      "filter": "OFF",
+      "filterEnv": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 0.0
+      },
+      "fineCents": 0.0,
+      "interp": "HERMITE",
+      "keyTrack": 0.0,
+      "kind": "EPIANO",
+      "loop": "OFF",
+      "loopEnd": 0,
+      "loopStart": 0,
+      "name": "REED",
+      "pan": 0.0,
+      "resonance": 0.0,
+      "rootNote": 60,
+      "sample": null,
+      "velToAmp": 0.0,
+      "velToCutoff": 0.0,
+      "volumeDb": 0.0,
+      "epiano": {
+        "model": "REED",
+        "hardness": 0.5,
+        "bell": 0.5,
+        "decay": 1.0,
+        "pickup": 0.6,
+        "drive": 0.6,
+        "damperMs": 150.0,
+        "noise": 0.3,
+        "fmRatio": 14.0,
+        "fmIndex": 1.0
+      }
+    },
+    {
+      "amp": {
+        "attackMs": 0.5,
+        "decayMs": 10.0,
+        "sustain": 1.0,
+        "releaseMs": 3000.0
+      },
+      "cutoffHz": 8000.0,
+      "envAmount": 0.0,
+      "filter": "OFF",
+      "filterEnv": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 0.0
+      },
+      "fineCents": 0.0,
+      "interp": "HERMITE",
+      "keyTrack": 0.0,
+      "kind": "EPIANO",
+      "loop": "OFF",
+      "loopEnd": 0,
+      "loopStart": 0,
+      "name": "FM KEYS",
+      "pan": 0.0,
+      "resonance": 0.0,
+      "rootNote": 60,
+      "sample": null,
+      "velToAmp": 0.0,
+      "velToCutoff": 0.0,
+      "volumeDb": 0.0,
+      "epiano": {
+        "model": "FM",
+        "hardness": 0.5,
+        "bell": 0.5,
+        "decay": 1.0,
+        "pickup": 0.6,
+        "drive": 0.4,
+        "damperMs": 150.0,
+        "noise": 0.3,
+        "fmRatio": 14.0,
+        "fmIndex": 1.2
+      }
+    },
+    {
+      "amp": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 1.0
+      },
+      "cutoffHz": 8000.0,
+      "envAmount": 0.0,
+      "filter": "OFF",
+      "filterEnv": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 0.0
+      },
+      "fineCents": 0.0,
+      "interp": "HERMITE",
+      "keyTrack": 0.0,
+      "kind": "SAMPLER",
+      "loop": "OFF",
+      "loopEnd": 0,
+      "loopStart": 0,
+      "name": "EMPTY",
+      "pan": 0.0,
+      "resonance": 0.0,
+      "rootNote": 60,
+      "sample": null,
+      "velToAmp": 1.0,
+      "velToCutoff": 0.0,
+      "volumeDb": 0.0
+    },
+    {
+      "amp": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 1.0
+      },
+      "cutoffHz": 8000.0,
+      "envAmount": 0.0,
+      "filter": "OFF",
+      "filterEnv": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 0.0
+      },
+      "fineCents": 0.0,
+      "interp": "HERMITE",
+      "keyTrack": 0.0,
+      "kind": "SAMPLER",
+      "loop": "OFF",
+      "loopEnd": 0,
+      "loopStart": 0,
+      "name": "EMPTY",
+      "pan": 0.0,
+      "resonance": 0.0,
+      "rootNote": 60,
+      "sample": null,
+      "velToAmp": 1.0,
+      "velToCutoff": 0.0,
+      "volumeDb": 0.0
+    },
+    {
+      "amp": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 1.0
+      },
+      "cutoffHz": 8000.0,
+      "envAmount": 0.0,
+      "filter": "OFF",
+      "filterEnv": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 0.0
+      },
+      "fineCents": 0.0,
+      "interp": "HERMITE",
+      "keyTrack": 0.0,
+      "kind": "SAMPLER",
+      "loop": "OFF",
+      "loopEnd": 0,
+      "loopStart": 0,
+      "name": "EMPTY",
+      "pan": 0.0,
+      "resonance": 0.0,
+      "rootNote": 60,
+      "sample": null,
+      "velToAmp": 1.0,
+      "velToCutoff": 0.0,
+      "volumeDb": 0.0
+    },
+    {
+      "amp": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 1.0
+      },
+      "cutoffHz": 8000.0,
+      "envAmount": 0.0,
+      "filter": "OFF",
+      "filterEnv": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 0.0
+      },
+      "fineCents": 0.0,
+      "interp": "HERMITE",
+      "keyTrack": 0.0,
+      "kind": "SAMPLER",
+      "loop": "OFF",
+      "loopEnd": 0,
+      "loopStart": 0,
+      "name": "EMPTY",
+      "pan": 0.0,
+      "resonance": 0.0,
+      "rootNote": 60,
+      "sample": null,
+      "velToAmp": 1.0,
+      "velToCutoff": 0.0,
+      "volumeDb": 0.0
+    },
+    {
+      "amp": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 1.0
+      },
+      "cutoffHz": 8000.0,
+      "envAmount": 0.0,
+      "filter": "OFF",
+      "filterEnv": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 0.0
+      },
+      "fineCents": 0.0,
+      "interp": "HERMITE",
+      "keyTrack": 0.0,
+      "kind": "SAMPLER",
+      "loop": "OFF",
+      "loopEnd": 0,
+      "loopStart": 0,
+      "name": "EMPTY",
+      "pan": 0.0,
+      "resonance": 0.0,
+      "rootNote": 60,
+      "sample": null,
+      "velToAmp": 1.0,
+      "velToCutoff": 0.0,
+      "volumeDb": 0.0
+    },
+    {
+      "amp": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 1.0
+      },
+      "cutoffHz": 8000.0,
+      "envAmount": 0.0,
+      "filter": "OFF",
+      "filterEnv": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 0.0
+      },
+      "fineCents": 0.0,
+      "interp": "HERMITE",
+      "keyTrack": 0.0,
+      "kind": "SAMPLER",
+      "loop": "OFF",
+      "loopEnd": 0,
+      "loopStart": 0,
+      "name": "EMPTY",
+      "pan": 0.0,
+      "resonance": 0.0,
+      "rootNote": 60,
+      "sample": null,
+      "velToAmp": 1.0,
+      "velToCutoff": 0.0,
+      "volumeDb": 0.0
+    },
+    {
+      "amp": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 1.0
+      },
+      "cutoffHz": 8000.0,
+      "envAmount": 0.0,
+      "filter": "OFF",
+      "filterEnv": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 0.0
+      },
+      "fineCents": 0.0,
+      "interp": "HERMITE",
+      "keyTrack": 0.0,
+      "kind": "SAMPLER",
+      "loop": "OFF",
+      "loopEnd": 0,
+      "loopStart": 0,
+      "name": "EMPTY",
+      "pan": 0.0,
+      "resonance": 0.0,
+      "rootNote": 60,
+      "sample": null,
+      "velToAmp": 1.0,
+      "velToCutoff": 0.0,
+      "volumeDb": 0.0
+    },
+    {
+      "amp": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 1.0
+      },
+      "cutoffHz": 8000.0,
+      "envAmount": 0.0,
+      "filter": "OFF",
+      "filterEnv": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 0.0
+      },
+      "fineCents": 0.0,
+      "interp": "HERMITE",
+      "keyTrack": 0.0,
+      "kind": "SAMPLER",
+      "loop": "OFF",
+      "loopEnd": 0,
+      "loopStart": 0,
+      "name": "EMPTY",
+      "pan": 0.0,
+      "resonance": 0.0,
+      "rootNote": 60,
+      "sample": null,
+      "velToAmp": 1.0,
+      "velToCutoff": 0.0,
+      "volumeDb": 0.0
+    },
+    {
+      "amp": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 1.0
+      },
+      "cutoffHz": 8000.0,
+      "envAmount": 0.0,
+      "filter": "OFF",
+      "filterEnv": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 0.0
+      },
+      "fineCents": 0.0,
+      "interp": "HERMITE",
+      "keyTrack": 0.0,
+      "kind": "SAMPLER",
+      "loop": "OFF",
+      "loopEnd": 0,
+      "loopStart": 0,
+      "name": "EMPTY",
+      "pan": 0.0,
+      "resonance": 0.0,
+      "rootNote": 60,
+      "sample": null,
+      "velToAmp": 1.0,
+      "velToCutoff": 0.0,
+      "volumeDb": 0.0
+    },
+    {
+      "amp": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 1.0
+      },
+      "cutoffHz": 8000.0,
+      "envAmount": 0.0,
+      "filter": "OFF",
+      "filterEnv": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 0.0
+      },
+      "fineCents": 0.0,
+      "interp": "HERMITE",
+      "keyTrack": 0.0,
+      "kind": "SAMPLER",
+      "loop": "OFF",
+      "loopEnd": 0,
+      "loopStart": 0,
+      "name": "EMPTY",
+      "pan": 0.0,
+      "resonance": 0.0,
+      "rootNote": 60,
+      "sample": null,
+      "velToAmp": 1.0,
+      "velToCutoff": 0.0,
+      "volumeDb": 0.0
+    },
+    {
+      "amp": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 1.0
+      },
+      "cutoffHz": 8000.0,
+      "envAmount": 0.0,
+      "filter": "OFF",
+      "filterEnv": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 0.0
+      },
+      "fineCents": 0.0,
+      "interp": "HERMITE",
+      "keyTrack": 0.0,
+      "kind": "SAMPLER",
+      "loop": "OFF",
+      "loopEnd": 0,
+      "loopStart": 0,
+      "name": "EMPTY",
+      "pan": 0.0,
+      "resonance": 0.0,
+      "rootNote": 60,
+      "sample": null,
+      "velToAmp": 1.0,
+      "velToCutoff": 0.0,
+      "volumeDb": 0.0
+    },
+    {
+      "amp": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 1.0
+      },
+      "cutoffHz": 8000.0,
+      "envAmount": 0.0,
+      "filter": "OFF",
+      "filterEnv": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 0.0
+      },
+      "fineCents": 0.0,
+      "interp": "HERMITE",
+      "keyTrack": 0.0,
+      "kind": "SAMPLER",
+      "loop": "OFF",
+      "loopEnd": 0,
+      "loopStart": 0,
+      "name": "EMPTY",
+      "pan": 0.0,
+      "resonance": 0.0,
+      "rootNote": 60,
+      "sample": null,
+      "velToAmp": 1.0,
+      "velToCutoff": 0.0,
+      "volumeDb": 0.0
+    },
+    {
+      "amp": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 1.0
+      },
+      "cutoffHz": 8000.0,
+      "envAmount": 0.0,
+      "filter": "OFF",
+      "filterEnv": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 0.0
+      },
+      "fineCents": 0.0,
+      "interp": "HERMITE",
+      "keyTrack": 0.0,
+      "kind": "SAMPLER",
+      "loop": "OFF",
+      "loopEnd": 0,
+      "loopStart": 0,
+      "name": "EMPTY",
+      "pan": 0.0,
+      "resonance": 0.0,
+      "rootNote": 60,
+      "sample": null,
+      "velToAmp": 1.0,
+      "velToCutoff": 0.0,
+      "volumeDb": 0.0
+    }
+  ],
+  "schemaVersion": 8,
+  "song": {
+    "countInBars": 1,
+    "currentSection": 0,
+    "currentTrack": 0,
+    "masterDb": 0.0,
+    "metronome": "RECORD",
+    "order": [
+      0
+    ],
+    "patterns": [
+      {
+        "grid": "1/16",
+        "name": "KEYS",
+        "notes": [
+          [
+            0,
+            0,
+            1700,
+            57,
+            100
+          ],
+          [
+            0,
+            0,
+            1700,
+            60,
+            90
+          ],
+          [
+            0,
+            0,
+            1700,
+            64,
+            95
+          ],
+          [
+            0,
+            0,
+            1700,
+            67,
+            85
+          ],
+          [
+            0,
+            1920,
+            1700,
+            53,
+            60
+          ],
+          [
+            0,
+            1920,
+            1700,
+            57,
+            55
+          ],
+          [
+            0,
+            1920,
+            1700,
+            60,
+            60
+          ],
+          [
+            0,
+            1920,
+            1700,
+            64,
+            58
+          ],
+          [
+            1,
+            0,
+            400,
+            45,
+            120
+          ],
+          [
+            1,
+            960,
+            400,
+            52,
+            120
+          ],
+          [
+            1,
+            1920,
+            400,
+            41,
+            120
+          ],
+          [
+            1,
+            2880,
+            400,
+            48,
+            120
+          ],
+          [
+            2,
+            0,
+            300,
+            76,
+            70
+          ],
+          [
+            2,
+            480,
+            300,
+            79,
+            77
+          ],
+          [
+            2,
+            960,
+            300,
+            81,
+            84
+          ],
+          [
+            2,
+            1440,
+            300,
+            84,
+            91
+          ],
+          [
+            2,
+            1920,
+            300,
+            81,
+            70
+          ],
+          [
+            2,
+            2400,
+            300,
+            79,
+            77
+          ],
+          [
+            2,
+            2880,
+            300,
+            76,
+            84
+          ],
+          [
+            2,
+            3360,
+            300,
+            72,
+            91
+          ]
+        ],
+        "steps": 16
+      }
+    ],
+    "playMode": "PATTERN",
+    "quantizeOnRecord": false,
+    "recordOffsetMs": 0,
+    "recordQuantize": "1/16",
+    "sections": [
+      {
+        "bpm10": 900,
+        "pattern": 0,
+        "repeats": 2,
+        "sigDen": 4,
+        "sigNum": 4
+      }
+    ],
+    "swing": 50,
+    "swingGrid": "1/16",
+    "tracks": [
+      {
+        "instrument": 0,
+        "mute": false,
+        "name": "TRACK 1",
+        "pan": 0.0,
+        "solo": false,
+        "swing": false,
+        "volumeDb": 0.0
+      },
+      {
+        "instrument": 1,
+        "mute": false,
+        "name": "TRACK 2",
+        "pan": 0.0,
+        "solo": false,
+        "swing": false,
+        "volumeDb": 0.0
+      },
+      {
+        "instrument": 2,
+        "mute": false,
+        "name": "TRACK 3",
+        "pan": 0.0,
+        "solo": false,
+        "swing": false,
+        "volumeDb": 0.0
+      },
+      {
+        "instrument": 3,
+        "mute": false,
+        "name": "TRACK 4",
+        "pan": 0.0,
+        "solo": false,
+        "swing": false,
+        "volumeDb": 0.0
+      },
+      {
+        "instrument": 4,
+        "mute": false,
+        "name": "TRACK 5",
+        "pan": 0.0,
+        "solo": false,
+        "swing": false,
+        "volumeDb": 0.0
+      },
+      {
+        "instrument": 5,
+        "mute": false,
+        "name": "TRACK 6",
+        "pan": 0.0,
+        "solo": false,
+        "swing": false,
+        "volumeDb": 0.0
+      },
+      {
+        "instrument": 6,
+        "mute": false,
+        "name": "TRACK 7",
+        "pan": 0.0,
+        "solo": false,
+        "swing": false,
+        "volumeDb": 0.0
+      },
+      {
+        "instrument": 7,
+        "mute": false,
+        "name": "TRACK 8",
+        "pan": 0.0,
+        "solo": false,
+        "swing": false,
+        "volumeDb": 0.0
+      },
+      {
+        "instrument": 8,
+        "mute": false,
+        "name": "TRACK A",
+        "pan": 0.0,
+        "solo": false,
+        "swing": false,
+        "volumeDb": 0.0
+      },
+      {
+        "instrument": 9,
+        "mute": false,
+        "name": "TRACK B",
+        "pan": 0.0,
+        "solo": false,
+        "swing": false,
+        "volumeDb": 0.0
+      },
+      {
+        "instrument": 10,
+        "mute": false,
+        "name": "TRACK C",
+        "pan": 0.0,
+        "solo": false,
+        "swing": false,
+        "volumeDb": 0.0
+      },
+      {
+        "instrument": 11,
+        "mute": false,
+        "name": "TRACK D",
+        "pan": 0.0,
+        "solo": false,
+        "swing": false,
+        "volumeDb": 0.0
+      },
+      {
+        "instrument": 12,
+        "mute": false,
+        "name": "TRACK E",
+        "pan": 0.0,
+        "solo": false,
+        "swing": false,
+        "volumeDb": 0.0
+      },
+      {
+        "instrument": 13,
+        "mute": false,
+        "name": "TRACK F",
+        "pan": 0.0,
+        "solo": false,
+        "swing": false,
+        "volumeDb": 0.0
+      },
+      {
+        "instrument": 14,
+        "mute": false,
+        "name": "TRACK G",
+        "pan": 0.0,
+        "solo": false,
+        "swing": false,
+        "volumeDb": 0.0
+      },
+      {
+        "instrument": 15,
+        "mute": false,
+        "name": "TRACK H",
+        "pan": 0.0,
+        "solo": false,
+        "swing": false,
+        "volumeDb": 0.0
+      }
+    ]
+  }
+}

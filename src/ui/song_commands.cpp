@@ -156,11 +156,16 @@ std::optional<std::string> run_song_command(Ui& ui, const Command& cmd, std::vec
                                        : std::string("RECORD QUANTIZE OFF");
     }
     if (cmd.verb == "KIND") {
-        constexpr std::array<std::pair<const char*, model::InstrumentKind>, 7> kKinds = {{
-            {"SAMPLER", model::InstrumentKind::Sampler}, {"WAVE", model::InstrumentKind::Wavetable},
-            {"WAVETABLE", model::InstrumentKind::Wavetable}, {"SYNTH", model::InstrumentKind::Synth},
-            {"DRUM", model::InstrumentKind::Drum}, {"GB", model::InstrumentKind::Gb},
-            {"SNES", model::InstrumentKind::Snes}}};
+        constexpr std::array<std::pair<const char*, model::InstrumentKind>, 9> kKinds = {
+            {{"SAMPLER", model::InstrumentKind::Sampler},
+             {"WAVE", model::InstrumentKind::Wavetable},
+             {"WAVETABLE", model::InstrumentKind::Wavetable},
+             {"SYNTH", model::InstrumentKind::Synth},
+             {"DRUM", model::InstrumentKind::Drum},
+             {"GB", model::InstrumentKind::Gb},
+             {"SNES", model::InstrumentKind::Snes},
+             {"EPIANO", model::InstrumentKind::Epiano},
+             {"PIANO", model::InstrumentKind::Piano}}};
         for (const auto& [name, kind] : kKinds) {
             if (cmd.arg_is(0, name)) {
                 const model::Document& doc = ws.doc();
@@ -182,7 +187,7 @@ std::optional<std::string> run_song_command(Ui& ui, const Command& cmd, std::vec
                 return "INSTRUMENT " + std::to_string(doc.current + 1) + " IS NOW " + model::kind_name(kind);
             }
         }
-        return err("KIND SAMPLER|WAVE|SYNTH|DRUM|GB|SNES");
+        return err("KIND SAMPLER|WAVE|SYNTH|DRUM|GB|SNES|EPIANO|PIANO");
     }
     if (cmd.verb == "COMPUTE") {
         const model::Document& doc = ws.doc();

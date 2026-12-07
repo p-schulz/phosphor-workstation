@@ -162,6 +162,9 @@ bool migrate_project(std::string& text, std::string* error) {
     if (v == 6) { // 6 -> 7: external plugins (M10); older projects have none
         v = 7;
     }
+    if (v == 7) { // 7 -> 8: EPIANO and PIANO kinds (M12); older projects have none
+        v = 8;
+    }
     j["schemaVersion"] = v;
     text = j.dump(2) + "\n";
     return true;

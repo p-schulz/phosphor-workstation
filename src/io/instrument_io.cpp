@@ -29,7 +29,9 @@ namespace {
 constexpr std::array<const char*, 3> kInterp = {"DROP", "LINEAR", "HERMITE"};
 constexpr std::array<const char*, 3> kLoop = {"OFF", "FORWARD", "PINGPONG"};
 constexpr std::array<const char*, 4> kFilter = {"OFF", "LOWPASS", "HIGHPASS", "BANDPASS"};
-constexpr std::array<const char*, 7> kKind = {"SAMPLER", "WAVE", "SYNTH", "DRUM", "GB", "SNES", "PLUGIN"};
+constexpr std::array<const char*, 9> kKind = {"SAMPLER", "WAVE",   "SYNTH",  "DRUM", "GB",
+                                              "SNES",    "PLUGIN", "EPIANO", "PIANO"};
+constexpr std::array<const char*, 3> kEpianoModel = {"TINE", "REED", "FM"};
 constexpr std::array<const char*, 3> kGbChannel = {"PULSE", "WAVE", "NOISE"};
 constexpr std::array<const char*, 5> kGain = {"DIRECT", "LINDEC", "EXPDEC", "LININC", "BENTINC"};
 
@@ -169,6 +171,60 @@ model::SynthParams synth_from(const json& j) {
     return s;
 }
 
+// EPIANO / PIANO (schemaVersion 8). Missing fields keep their defaults; values are clamped to
+// the ranges of PLAN.md §7.3.
+json epiano_json(const model::EpianoParams& e) {
+    return {{"model", kEpianoModel[static_cast<std::size_t>(e.model)]},
+            {"hardness", e.hardness},
+            {"bell", e.bell},
+            {"decay", e.decay},
+            {"pickup", e.pickup},
+            {"drive", e.drive},
+            {"damperMs", e.damper_ms},
+            {"noise", e.noise},
+            {"fmRatio", e.fm_ratio},
+            {"fmIndex", e.fm_index}};
+}
+
+model::EpianoParams epiano_from(const json& j) {
+    model::EpianoParams e;
+    const model::EpianoParams d;
+    e.model = static_cast<model::EpianoModel>(index_of(kEpianoModel, j, "model", 0));
+    e.hardness = std::clamp(j.value("hardness", d.hardness), 0.0f, 1.0f);
+    e.bell = std::clamp(j.value("bell", d.bell), 0.0f, 1.0f);
+    e.decay = std::clamp(j.value("decay", d.decay), 0.25f, 4.0f);
+    e.pickup = std::clamp(j.value("pickup", d.pickup), 0.0f, 1.0f);
+    e.drive = std::clamp(j.value("drive", d.drive), 0.0f, 1.0f);
+    e.damper_ms = std::clamp(j.value("damperMs", d.damper_ms), 20.0f, 2000.0f);
+    e.noise = std::clamp(j.value("noise", d.noise), 0.0f, 1.0f);
+    e.fm_ratio = std::clamp(j.value("fmRatio", d.fm_ratio), 0.5f, 20.0f);
+    e.fm_index = std::clamp(j.value("fmIndex", d.fm_index), 0.0f, 10.0f);
+    return e;
+}
+
+json piano_json(const model::PianoParams& p) {
+    return {{"hardness", p.hardness},  {"unisonCents", p.unison_cents},
+            {"inharm", p.inharm},      {"stretch", p.stretch},
+            {"decay", p.decay},        {"damperMs", p.damper_ms},
+            {"body", p.body},          {"resonance", p.resonance},
+            {"keyNoise", p.key_noise}, {"bright", p.bright}};
+}
+
+model::PianoParams piano_from(const json& j) {
+    model::PianoParams p;
+    const model::PianoParams d;
+    p.hardness = std::clamp(j.value("hardness", d.hardness), 0.0f, 1.0f);
+    p.unison_cents = std::clamp(j.value("unisonCents", d.unison_cents), 0.0f, 5.0f);
+    p.inharm = std::clamp(j.value("inharm", d.inharm), 0.0f, 2.0f);
+    p.stretch = j.value("stretch", d.stretch);
+    p.decay = std::clamp(j.value("decay", d.decay), 0.25f, 4.0f);
+    p.damper_ms = std::clamp(j.value("damperMs", d.damper_ms), 20.0f, 2000.0f);
+    p.body = std::clamp(j.value("body", d.body), 0.0f, 1.0f);
+    p.resonance = std::clamp(j.value("resonance", d.resonance), 0.0f, 1.0f);
+    p.key_noise = std::clamp(j.value("keyNoise", d.key_noise), 0.0f, 1.0f);
+    p.bright = std::clamp(j.value("bright", d.bright), 0.0f, 1.0f);
+    return p;
+}
 
 std::string sample_file(int index, const model::Instrument& inst, const std::string& dir) {
     char prefix[16];
@@ -227,6 +283,12 @@ json instrument_json(const model::Instrument& inst, int i, const std::string& au
     }
     if (inst.kind == model::InstrumentKind::Synth) {
         o["synth"] = synth_json(inst.synth);
+    }
+    if (inst.kind == model::InstrumentKind::Epiano) {
+        o["epiano"] = epiano_json(inst.epiano);
+    }
+    if (inst.kind == model::InstrumentKind::Piano) {
+        o["piano"] = piano_json(inst.piano);
     }
     if (inst.kind == model::InstrumentKind::Gb) {
         o["gb"] = gb_json(inst.gb);
@@ -357,6 +419,12 @@ bool instrument_from_json(const json& o, model::Instrument& inst, const std::fil
     }
     if (const auto sj2 = o.find("synth"); sj2 != o.end() && sj2->is_object()) {
         inst.synth = synth_from(*sj2);
+    }
+    if (const auto ej = o.find("epiano"); ej != o.end() && ej->is_object()) {
+        inst.epiano = epiano_from(*ej);
+    }
+    if (const auto pj = o.find("piano"); pj != o.end() && pj->is_object()) {
+        inst.piano = piano_from(*pj);
     }
     if (const auto dj = o.find("drum"); dj != o.end() && dj->is_array()) {
         for (std::size_t pi = 0; pi < dj->size() && pi < inst.drum.size(); ++pi) {

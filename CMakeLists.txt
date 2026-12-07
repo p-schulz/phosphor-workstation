@@ -65,6 +65,7 @@ add_library(phosphor_core STATIC
     src/content/templates.cpp
     src/engine/gb_voice.cpp
     src/engine/drum_voice.cpp
+    src/engine/epiano_voice.cpp
     src/engine/sampler_voice.cpp
     src/engine/snes_bus.cpp
     src/engine/snes_voice.cpp
