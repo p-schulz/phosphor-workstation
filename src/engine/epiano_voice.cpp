@@ -61,6 +61,7 @@ void EpianoVoice::start(const model::SamplerParams& p, const model::EpianoParams
     const double amp = std::pow(0.08 + 0.92 * v, 1.6);
     const double t60 = base_t60_s(e.model, note, e.decay);
     damp_step_ = 1.0 - std::exp(-static_cast<double>(kChunk) / (0.005 * rate)); // 5 ms crossfade
+    hold_ = static_cast<float>(std::exp(-static_cast<double>(kChunk) / (0.05 * rate)));
 
     if (e.model == model::EpianoModel::Fm) {
         ph_c_ = 0.0;
@@ -214,7 +215,7 @@ void EpianoVoice::render(float* left, float* right, std::size_t frames, const mo
             peak = std::max(peak, std::fabs(y));
             chain_.process(y, y, 1.0f, left[i + j], right[i + j]);
         }
-        level_ = peak;
+        level_ = std::max(peak, level_ * hold_); // peak hold, 50 ms time constant
         age_ += static_cast<std::uint32_t>(n);
         i += n;
     }

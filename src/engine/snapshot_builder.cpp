@@ -115,6 +115,15 @@ void SnapshotBuilder::fill_instruments(const model::Document& doc, std::uint32_t
             b.tables = cache.second.get();
             s.table_refs[ii] = cache.second;
         }
+        if (inst.kind == model::InstrumentKind::Piano) {
+            auto& cache = piano_[ii];
+            const PianoTableKey key = PianoTableKey::of(inst.piano, rate);
+            if (!cache.second || !(cache.first == key)) {
+                cache = {key, build_piano_tables(inst.piano, rate, piano_dispersion_)};
+            }
+            b.piano_tables = cache.second.get();
+            s.piano_refs[ii] = cache.second;
+        }
     }
     s.current_instrument = doc.current;
 }

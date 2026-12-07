@@ -49,6 +49,7 @@ add_library(phosphor_core STATIC
     src/dsp/plate.cpp
     src/dsp/gate_reverb.cpp
     src/dsp/limiter.cpp
+    src/dsp/piano_design.cpp
     src/dsp/spectrum.cpp
     src/dsp/stretch.cpp
     src/dsp/yin.cpp
@@ -66,6 +67,8 @@ add_library(phosphor_core STATIC
     src/engine/gb_voice.cpp
     src/engine/drum_voice.cpp
     src/engine/epiano_voice.cpp
+    src/engine/piano_tables.cpp
+    src/engine/piano_voice.cpp
     src/engine/sampler_voice.cpp
     src/engine/snes_bus.cpp
     src/engine/snes_voice.cpp

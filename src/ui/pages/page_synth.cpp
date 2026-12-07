@@ -214,7 +214,7 @@ public:
             widgets::small_text(c, ui, px(1), py(18) + 2,
                                 "WAVEGUIDE STRINGS, 1-3 PER KEY.  KEYS ABOVE 88 HAVE NO DAMPER.", gfx::kInkDim);
             widgets::small_text(c, ui, px(1), py(19) + 2,
-                                "THE STRING MODEL ARRIVES IN M12 K3; UNTIL THEN PIANO PLAYS A TEST TONE.",
+                                "KEYS A0-C8.  NO PITCH BEND.  HAMMER AND BODY ARE SIMPLIFIED UNTIL M12 K4.",
                                 gfx::kInkDim);
         }
     }

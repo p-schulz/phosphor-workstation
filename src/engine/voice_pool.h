@@ -5,11 +5,13 @@
 #include <cstdint>
 
 #include <span>
+#include <vector>
 
 #include "engine/drum_voice.h"
 #include "engine/epiano_voice.h"
 #include "engine/gb_voice.h"
 #include "engine/messages.h"
+#include "engine/piano_voice.h"
 #include "engine/sampler_voice.h"
 #include "engine/snes_voice.h"
 #include "engine/synth_voice.h"
@@ -23,6 +25,11 @@ namespace phos::engine {
 class VoicePool {
 public:
     static constexpr int kMaxVoices = 64;
+
+    // Allocates the PIANO delay lines (kMaxVoices × PianoVoice::kMemoryFrames floats, 6 MB) once.
+    VoicePool();
+    VoicePool(const VoicePool&) = delete;
+    VoicePool& operator=(const VoicePool&) = delete;
 
     void prepare(float sample_rate) noexcept;
     void set_limit(int voices) noexcept;
@@ -95,7 +102,7 @@ public:
 
 private:
     enum class Stage : std::uint8_t { Off, Attack, Sustain, Release };
-    enum class Kind : std::uint8_t { Test, Sampler, Wave, Synth, Drum, Gb, Snes, Epiano };
+    enum class Kind : std::uint8_t { Test, Sampler, Wave, Synth, Drum, Gb, Snes, Epiano, Piano };
     struct Voice {
         Stage stage = Stage::Off;
         TestWave wave = TestWave::Sine;
@@ -117,6 +124,7 @@ private:
         GbVoice gb;
         SnesVoice snes;
         EpianoVoice ep;
+        PianoVoice pv;
         int gb_channel = -1; // STRICT GB: hardware channel 0..3
     };
 
@@ -139,6 +147,8 @@ private:
             return v.snes.level();
         case Kind::Epiano:
             return v.ep.level();
+        case Kind::Piano:
+            return v.pv.level();
         case Kind::Test:
             break;
         }
@@ -152,6 +162,7 @@ private:
     Voice& init_voice(Voice& v, Kind kind, int slot, int note, float velocity, int bus) noexcept;
 
     std::array<Voice, kMaxVoices> voices_{};
+    std::vector<float> piano_memory_; // PIANO delay lines, one block per voice
     int limit_ = 32;
     float sample_rate_ = 48000.0f;
     float attack_step_ = 0.0f;

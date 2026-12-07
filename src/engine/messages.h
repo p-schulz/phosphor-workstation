@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "engine/loop_player.h"
+#include "engine/piano_tables.h"
 #include "engine/plugin.h"
 #include "model/instrument.h"
 #include "model/sample_data.h"
@@ -153,6 +154,7 @@ struct SamplerBlock {
     const model::BrrSample* brr = nullptr;
     model::EpianoParams epiano;
     model::PianoParams piano;
+    const PianoTables* piano_tables = nullptr; // PIANO (M12): string loops per key (held in piano_refs)
     PluginInstance* plugin = nullptr; // PLUGIN (M10): the instrument plugin (held in plugin_refs)
 
     // Something to play (else live notes fall back to the test sine).
@@ -167,7 +169,7 @@ struct SamplerBlock {
         case model::InstrumentKind::Plugin:
             return plugin != nullptr;
         case model::InstrumentKind::Piano:
-            return false; // M12 K3: the string model is not there yet
+            return piano_tables != nullptr;
         default:
             return true;
         }
@@ -214,6 +216,7 @@ struct EngineSnapshot {
     std::array<model::SampleRef, kInstrumentSlots> sample_refs{};
     std::array<std::shared_ptr<const WaveTables>, kInstrumentSlots> table_refs{}; // M5, same rules
     std::array<model::BrrRef, kInstrumentSlots> brr_refs{};                         // M6, same rules
+    std::array<std::shared_ptr<const PianoTables>, kInstrumentSlots> piano_refs{};  // M12, same rules
     int current_instrument = 0;
 
     seq::CompiledSong song; // M4: patterns, sections, tracks (owned vectors, freed on the UI thread)

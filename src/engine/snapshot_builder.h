@@ -85,6 +85,10 @@ private:
     std::vector<PluginEntry> plugins_;
     std::array<std::pair<model::WavetableRef, std::shared_ptr<const WaveTables>>, model::kInstruments> tables_{};
     std::array<std::pair<StretchKey, model::SampleRef>, model::kLoopSlots> stretch_{};
+    // PIANO string tables per instrument, rebuilt when their parameters or the rate change; the
+    // dispersion fits (the slow part) are shared while rate, INHARM and STRETCH stay.
+    std::array<std::pair<PianoTableKey, std::shared_ptr<const PianoTables>>, model::kInstruments> piano_{};
+    std::shared_ptr<const PianoDispersion> piano_dispersion_;
 };
 
 } // namespace phos::engine

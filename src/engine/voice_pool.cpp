@@ -18,6 +18,12 @@ constexpr float kClickLengthMs = 20.0f;
 
 double VoicePool::note_hz(int note) noexcept { return 440.0 * std::pow(2.0, (note - 69) / 12.0); }
 
+VoicePool::VoicePool() : piano_memory_(static_cast<std::size_t>(kMaxVoices) * PianoVoice::kMemoryFrames, 0.0f) {
+    for (std::size_t i = 0; i < voices_.size(); ++i) {
+        voices_[i].pv.attach(piano_memory_.data() + i * PianoVoice::kMemoryFrames);
+    }
+}
+
 void VoicePool::prepare(float sample_rate) noexcept {
     sample_rate_ = sample_rate;
     set_envelope(5.0f, 60.0f);
@@ -197,7 +203,15 @@ void VoicePool::note_on_instrument(int slot, std::span<const SamplerBlock> block
         v.dv.start(pad, v.velocity, sample_rate_, seed_);
         return;
     }
-    case model::InstrumentKind::Piano:  // M12 K3: no string model yet
+    case model::InstrumentKind::Piano: {
+        if (!b.piano_tables || note < 0 || note > 127) {
+            return;
+        }
+        Voice& v = start_voice(Kind::Piano, slot, note, velocity, bus);
+        v.pv.start(b.params, b.piano, b.piano_tables->keys[static_cast<std::size_t>(note)], note, v.velocity,
+                   sample_rate_);
+        return;
+    }
     case model::InstrumentKind::Plugin: // the engine sends its notes to the plugin itself (M10)
         return;
     }
@@ -258,8 +272,8 @@ int VoicePool::gb_channel_for(model::GbChannel c, Voice*& owner_out) noexcept {
 }
 
 int VoicePool::active_of(model::InstrumentKind kind) const noexcept {
-    if (kind == model::InstrumentKind::Piano || kind == model::InstrumentKind::Plugin) {
-        return 0; // no pool voices (PIANO until M12 K3; plugins play themselves)
+    if (kind == model::InstrumentKind::Plugin) {
+        return 0; // plugins play themselves
     }
     const Kind k = kind == model::InstrumentKind::Sampler     ? Kind::Sampler
                    : kind == model::InstrumentKind::Wavetable ? Kind::Wave
@@ -267,6 +281,7 @@ int VoicePool::active_of(model::InstrumentKind kind) const noexcept {
                    : kind == model::InstrumentKind::Drum      ? Kind::Drum
                    : kind == model::InstrumentKind::Gb        ? Kind::Gb
                    : kind == model::InstrumentKind::Epiano    ? Kind::Epiano
+                   : kind == model::InstrumentKind::Piano     ? Kind::Piano
                                                               : Kind::Snes;
     int n = 0;
     for (const Voice& v : voices_) {
@@ -339,6 +354,9 @@ void VoicePool::release(Voice& v) noexcept {
         break;
     case Kind::Epiano:
         v.ep.release();
+        break;
+    case Kind::Piano:
+        v.pv.release();
         break;
     case Kind::Test:
         break;
@@ -531,6 +549,10 @@ void VoicePool::render(std::span<float* const> lefts, std::span<float* const> ri
             case Kind::Epiano:
                 v.ep.render(left, right, n, b.params, b.epiano, pitch);
                 alive = v.ep.active();
+                break;
+            case Kind::Piano: // no pitch bend: a piano string does not bend
+                v.pv.render(left, right, n, b.params);
+                alive = v.pv.active();
                 break;
             case Kind::Test:
                 break;

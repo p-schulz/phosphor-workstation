@@ -87,6 +87,7 @@ private:
     std::uint32_t noise_ = 1;
     // Lifetime
     float level_ = 1.0f;
+    float hold_ = 0.99f; // per chunk
     std::uint32_t age_ = 0;
     bool silent_ = false;
 };
