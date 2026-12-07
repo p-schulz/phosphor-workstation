@@ -8,7 +8,7 @@ Implementation plan for Claude Code. "PHOSPHOR" is a working title; rename freel
 
 A standalone music workstation with a green-phosphor CRT look, inspired by QasarBeach (Adam Strange's Fairlight CMI IIx recreation). Page-based UI driven by keyboard commands and a mouse used as a light pen. The UI is rendered into a fixed 4:3 canvas and upscaled with a CRT post pass — the same display approach as `pvm-player` — so it runs correctly on the 3D-printed 4:3 PVM-style monitor attached to a MacBook.
 
-Sound: sampler, CMI-style segmented wavetable / additive synth, simple subtractive synth, drum kit, Game Boy-style 8-bit and SNES-style 16-bit instruments, vaporwave loop tools. Low-latency USB MIDI in, optional MIDI out.
+Sound: sampler, CMI-style segmented wavetable / additive synth, simple subtractive synth, drum kit, Game Boy-style 8-bit and SNES-style 16-bit instruments, modelled electric and acoustic pianos (M12), vaporwave loop tools. Low-latency USB MIDI in, optional MIDI out.
 
 Platforms: macOS arm64 first, then the Raspberry Pi 5 prototype device (Linux arm64, M9), then Windows x64 (M11). External plugins (VST3, LV2, AU, CLAP) are M10, with the uConsole as their first target.
 
@@ -175,7 +175,7 @@ CLI (headless, no window, no audio device):
 ### 6.5 Engine structure
 
 - Fixed voice pool: default 32. STRICT modes: CMI 16, GB 4 channels, SNES 8. A voice is a tagged union of engine states; dispatch per block, not per sample. Steal order: released-oldest → quietest → oldest. Per-instrument polyphony limit; MONO and LEGATO with glide.
-- Instrument kinds: SAMPLER, WAVETABLE, SYNTH, DRUM, GB, SNES, LOOP (slot player, §7.5).
+- Instrument kinds: SAMPLER, WAVETABLE, SYNTH, DRUM, GB, SNES, LOOP (slot player, §7.5), PLUGIN (M10), EPIANO and PIANO (M12).
 - Signal flow: voice → track (2 insert FX, volume, pan, sends A/B) → buses (A: plate reverb, B: delay) → master (tilt/LP, tape, compressor, limiter, DC blocker) → device.
 - SNES sub-bus: SNES voices render at 32 kHz into their own bus; echo applies there; the bus streams through a resampler to device rate and joins the master.
 
@@ -229,6 +229,26 @@ CLI (headless, no window, no audio device):
 
 **DRUM**
 - 16 pads; each pad is a sample or a synth voice: kick (sine + pitch envelope + click), snare (tone + noise), hat (six detuned squares + HP), clap (noise bursts), chip noise. Choke groups. A beat must be possible with zero samples loaded.
+
+**EPIANO (modelled electric piano, M12)**
+- Physically informed, no samples. Per voice: hammer → modal resonator bank → pickup → damper; then the shared VoiceChain (filter, level, pan, velocity; amp envelope neutral by default: the model makes the decay).
+- MODEL TINE (struck tine and tonebar, magnetic pickup), REED (struck reed, electrostatic pickup), FM (2-operator digital e-piano).
+- Hammer: a raised-cosine force pulse; contact time 0.5–4 ms, shorter with velocity and HARDNESS. Each mode is excited with the pulse's spectrum at its frequency, so harder notes are brighter.
+- Resonators: up to 8 two-pole modes per note (fundamental, tonebar, the inharmonic tine "ping" modes) with frequency ratios and T60 decays per key from tables the snapshot compiler builds (128 keys × 8 modes); BELL scales the upper modes, DECAY all T60s.
+- Pickup: a static nonlinearity of the displacement. TINE: the magnetic pickup's curve; PICKUP moves the tine off centre (0 = symmetric, odd harmonics only; more = even harmonics, the "bark"), DRIVE is the tine's swing relative to the pickup. REED: nearly linear with an asymmetric soft clip.
+- FM: carrier + modulator, RATIO and INDEX, index decays faster than the carrier and grows with velocity (Chowning 1973). The 1980s digital e-piano; own parameters, no copied patches.
+- Damper: on note-off every mode crossfades to the DAMPER T60 within 5 ms; a short low-passed noise thump (NOISE). The sustain pedal defers note-offs as for every kind.
+- Tremolo / auto-pan: the new track insert FX TREMOLO (rate, depth, stereo phase 0–180° so 180° = auto-pan), usable by every instrument. The preamp's soft clip is the existing TAPE drive.
+
+**PIANO (modelled acoustic piano, M12)**
+- Digital waveguide strings with commuted excitation (Smith & Van Duyne 1995; Bank et al. 2003): the hammer and the soundboard are folded into an excitation table, so a voice costs a few delay lines and filters.
+- Strings per note as on a real piano: 1 in the bass (to key 32), 2 in the tenor (to key 48), 3 above. Each string: delay line, Thiran fractional delay for tuning, loss filter (one-pole, frequency-dependent decay), dispersion filter (up to 4 first-order allpasses, Rauhala–Välimäki tunable design) for inharmonicity. Unison strings detuned by UNISON cents → beating and the two-stage decay; light coupling through a shared bridge term.
+- Inharmonicity: B per key from a table (Fletcher 1964: fₙ = n·f₀·√(1+B·n²)), scaled by INHARM 0–2; STRETCH tunes each key's fundamental to the stretched octaves its B implies (Railsback curve), off = equal temperament.
+- Excitation: on the UI thread, a nonlinear felt hammer (F = K·xᵖ, Stulov 1995 without hysteresis first) is simulated against an ideal string per key group (16) and velocity layer (8); the force pulse is convolved with a generated soundboard response (our own modal model: dense modes 50 Hz–5 kHz with decays, shaped noise; no recorded IRs) and stored. Voices read the two nearest layers and crossfade. HARDNESS changes K and p, BODY the soundboard mix, so both rebuild tables (worker thread, published with the snapshot).
+- Damper: note-off crossfades the loss filters to DAMPER loss within 20 ms; keys above 88 (E6 and up) have no dampers and ring on, as on a real piano.
+- Voices: pressing a sounding key restrikes its voice (a real piano has one set of strings per key) instead of taking a new one; per-instrument polyphony limit (default 32, max 64); steal order as §6.5. Delay-line memory comes from a buffer pool sized at init (A0 needs ~1750 frames per string at 48 kHz).
+- Resonance stage (one per PIANO instrument, rendered like the SNES sub-bus): 12–24 shared string resonators tuned to the low partials, fed by the summed bridge signal while the pedal is down (sympathetic resonance, RESONANCE level). Sostenuto, half pedal and una corda come later.
+- Parameters (Page 5): HARDNESS, UNISON, INHARM, STRETCH, DECAY, DAMPER, BODY, RESONANCE, KEY NOISE, BRIGHT (loss filter). Everything shared (level, pan, filter, velocity curve) stays on Page 7.
 
 ### 7.4 Chip instruments (Req 4)
 
@@ -309,7 +329,7 @@ Page set (approved; layouts and final names in `docs/screens.md`):
 | 2 | DISK | Projects, sample browser, import, audition |
 | 3 | KEYBOARD | Instrument ↔ MIDI channel / key range, polyphony, input routing and modes |
 | 4 | HARMONICS | 32 harmonic profiles (additive) |
-| 5 | SYNTH | Subtractive synth |
+| 5 | SYNTH | Subtractive synth; drum pads, EPIANO and PIANO parameters for those kinds |
 | 6 | WAVEDRAW | Per-segment waveform drawing |
 | 7 | CONTROL | Instrument parameters: envelopes, filter, tuning, loop, velocity, sends |
 | 8 | SAMPLE | Sample editor |
@@ -576,6 +596,28 @@ AC: on the uConsole, a VST3 and an LV2 instrument and effect each load, play, sa
 
 AC: Windows key-to-sound ≤ 10 ms measured on the reference machine, or a documented ASIO decision; clean start on a fresh machine on both platforms.
 
+### M12 — Modelled keys: EPIANO and PIANO
+
+Started 2026-12-07 alongside the open items of M9, M10 and M11 (ADR 0004). Spec: §7.3 EPIANO and PIANO.
+Branch `m12-keys`. Stages in order; each ends with fixture renders and `--analyze` numbers.
+
+- [ ] K0: model and plumbing: kinds `EPIANO` / `PIANO`, `EpianoParams` / `PianoParams`, next `schemaVersion` (8, unless M10 P3's automation map takes it first) with migration, snapshot blocks, voice slots in the pool, `KIND EPIANO|PIANO`, Page 5 fields, instrument library I/O
+- [ ] K1: EPIANO TINE and REED: hammer pulse, modal bank with per-key tables, pickups, damper and thump; TREMOLO insert FX; presets
+- [ ] K2: EPIANO FM
+- [ ] K3: PIANO strings: waveguides, Thiran tuning, loss and dispersion filters, unison, damper (no dampers from key 89), stretch tuning
+- [ ] K4: PIANO excitation: hammer simulation and generated soundboard on a worker, velocity layers, table publish/release with snapshots
+- [ ] K5: polyphony: per-instrument limit, same-key restrike, string-buffer pool; CPU measured on the Mac and the Pi 5
+- [ ] K6: PIANO resonance stage (sympathetic strings while the pedal is down)
+- [ ] Factory content: presets `TINE`, `TINE BARK`, `REED`, `FM KEYS`, `GRAND`, `GRAND SOFT`, `UPRIGHT`; fixture `tests/fixtures/keys.phosphor`; example project; manual pages
+- Later, not an AC: phantom partials (longitudinal string modes, Bank & Sujbert 2005); hammer hysteresis; live hammer–string interaction instead of commuted tables; half pedal (CC64 continuous), sostenuto (CC66), una corda (CC67); lid and microphone positions
+
+AC:
+- Unit tests, written first where a formula exists: a resonator's measured frequency within 0.5 cent and T60 within 5 % of its setting; hammer pulse spectral centroid rises with velocity; TINE pickup at PICKUP 0 makes no even harmonics (H2 < −80 dB on a sine), PICKUP 0.5 makes H2 > −30 dB; PIANO partials 1–10 of keys 36 and 69 within 2 cents of fₙ = n·f₀·√(1+B·n²); every key's fundamental within 1 cent of its target (equal or stretched); unison notes show a two-stage decay (early dB/s slope ≥ 2 × late slope); after note-off a damped key falls 60 dB within DAMPER ± 20 %, key 90 does not; restriking a key does not take a new voice.
+- Realtime: `tests/fixtures/keys.phosphor` plays live with 0 xruns and 0 guard violations, including parameter edits and table rebuilds while notes sound; offline render equals live.
+- CPU at 48 kHz, 128-frame buffers: 32 EPIANO voices < 10 % of one core on Apple Silicon and < 25 % on the Pi 5; 32 PIANO voices with the resonance stage < 30 % on Apple Silicon and play with 0 xruns on the Pi 5 (else a documented lower default polyphony there).
+- Page 5 goldens for EPIANO and PIANO; save → load → save identical; a schema 7 project loads unchanged.
+- Listening: the owner signs off the seven presets (renders in `docs/audio/m12/`, not packaged).
+
 ---
 
 ## 10. Testing and verification
@@ -602,6 +644,7 @@ AC: Windows key-to-sound ≤ 10 ms measured on the reference machine, or a docum
 - Windows latency without ASIO; WASAPI exclusive mode blocks other apps' audio.
 - OpenGL is deprecated on macOS. The renderer stays tiny (one texture + post passes) so a Metal or sokol_gfx port is contained.
 - Scope creep toward full Fairlight fidelity. The non-goals list is the guard.
+- Modelled piano realism (M12): the target is a good, characterful piano, not parity with commercial modelling products. Check patents for any technique newer than the classic waveguide and commuted-synthesis papers before implementing it.
 - Chip accuracy vs playability: STRICT and FREE modes; no bit-exactness chase.
 - libremidi API changes between minors: wrap behind an own `MidiBackend` interface.
 
@@ -634,6 +677,15 @@ AC: Windows key-to-sound ≤ 10 ms measured on the reference machine, or a docum
 - A. Simper (Cytomic), "Linear Trapezoidal Integrated SVF"
 - V. Välimäki et al., PolyBLEP oscillator papers
 - R. Bencina, "Real-time audio programming 101: time waits for nothing"
+- J. O. Smith, *Physical Audio Signal Processing* (online book, CCRMA) — waveguides, Thiran allpass, loss filters
+- J. O. Smith, S. A. Van Duyne, "Commuted Piano Synthesis", ICMC 1995
+- B. Bank, F. Avanzini, G. Borin, G. De Poli, F. Fontana, D. Rocchesso, "Physically Informed Signal Processing Methods for Piano Sound Synthesis: A Research Overview", EURASIP JASP 2003
+- J. Rauhala, V. Välimäki, "Tunable Dispersion Filter Design for Piano Synthesis", IEEE Signal Processing Letters 2006
+- H. Fletcher, "Normal Vibration Frequencies of a Stiff Piano String", JASA 1964
+- A. Stulov, "Hysteretic Model of the Grand Piano Hammer Felt", JASA 1995
+- B. Bank, L. Sujbert, "Generation of Longitudinal Vibrations in Piano Strings", JASA 2005
+- J. Chowning, "The Synthesis of Complex Audio Spectra by Means of Frequency Modulation", JAES 1973
+- M. Münster, F. Pfeifle et al., papers on the Rhodes tine and pickup nonlinearity (DAFx / ISMA, 2013–2014)
 - "The Fairlight Explained" series, Electronics & Music Maker 1984 (muzines.co.uk) — page concepts
 
 ## Appendix C — Kickoff prompt for Claude Code
