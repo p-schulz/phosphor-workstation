@@ -209,6 +209,14 @@ private:
     int stretch_slot_ = -1;
     engine::StretchKey stretch_key_;
     std::future<model::SampleRef> resample_job_;
+    // PIANO tables (M12) build one instrument at a time on a worker, like STRETCH caches.
+    struct PianoJob {
+        std::shared_ptr<const engine::PianoTables> tables;
+        engine::PianoCache cache;
+    };
+    std::future<PianoJob> piano_job_;
+    int piano_slot_ = -1;
+    engine::PianoTableKey piano_key_;
     struct PluginScan {
         plugins::Catalog catalog;
         plugins::ScanReport report;

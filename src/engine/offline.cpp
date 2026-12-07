@@ -21,6 +21,7 @@ void run_engine(const model::Document& d, std::uint32_t rate, std::size_t total,
     SnapshotBuilder builder;
     builder.set_plugin_factory(plugins);
     builder.stretch_now(d, d.song.section().bpm10, rate);
+    builder.piano_now(d, rate);
     eng->publish(builder.build(d, rate));
     // The master level is a command in the live app (it follows the song); here it is sent once.
     eng->send(EngineCommand::set_param(EngineParam::MasterGainDb, d.song.master_db));

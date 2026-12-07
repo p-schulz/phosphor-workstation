@@ -60,6 +60,30 @@ void App::update_loops() {
         }
     }
 
+    // PIANO tables: one instrument at a time; the snapshot keeps the previous tables until then.
+    if (done(piano_job_)) {
+        PianoJob job = piano_job_.get();
+        builder_.set_piano(piano_slot_, piano_key_, std::move(job.tables), std::move(job.cache));
+        publish_engine_snapshot();
+    }
+    if (!piano_job_.valid()) {
+        const std::uint32_t rate = published_rate_ ? published_rate_ : 48000;
+        for (int i = 0; i < model::kInstruments; ++i) {
+            if (const auto key = builder_.piano_wanted(doc, i, rate)) {
+                piano_slot_ = i;
+                piano_key_ = *key;
+                piano_job_ = std::async(std::launch::async, [p = doc.instruments[static_cast<std::size_t>(i)].piano,
+                                                             rate, cache = builder_.piano_cache()]() mutable {
+                    PianoJob job;
+                    job.tables = engine::build_piano_tables(p, rate, cache);
+                    job.cache = std::move(cache);
+                    return job;
+                });
+                break;
+            }
+        }
+    }
+
     if (done(resample_job_)) {
         model::SampleRef r = resample_job_.get();
         import_status_.clear();

@@ -208,8 +208,7 @@ void VoicePool::note_on_instrument(int slot, std::span<const SamplerBlock> block
             return;
         }
         Voice& v = start_voice(Kind::Piano, slot, note, velocity, bus);
-        v.pv.start(b.params, b.piano, b.piano_tables->keys[static_cast<std::size_t>(note)], note, v.velocity,
-                   sample_rate_);
+        v.pv.start(b.params, b.piano, *b.piano_tables, note, v.velocity, sample_rate_, seed_);
         return;
     }
     case model::InstrumentKind::Plugin: // the engine sends its notes to the plugin itself (M10)

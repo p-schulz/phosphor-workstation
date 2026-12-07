@@ -10,31 +10,30 @@
 namespace phos::engine {
 
 // One PIANO note (PLAN.md §7.3, M12 K3): 2 or 3 waveguide string loops (delay line → loss filter →
-// dispersion allpasses → Thiran allpass), excited by a felt-hammer pulse shaped by the strike
-// position, then the shared VoiceChain. The coefficients are copied from the key's PianoTables entry
-// at note-on, so a voice holds no pointer into a snapshot. Delay-line memory belongs to the
-// VoicePool (attach()), sized at construction for A0 at 192 kHz.
-//
-// K4 replaces the pulse with the commuted hammer-and-soundboard excitation tables.
+// dispersion allpasses → Thiran allpass), excited by the commuted hammer-and-soundboard tables
+// (M12 K4: two velocity layers crossfaded, minus their echo from the strike point), plus the key's
+// thump, then the shared VoiceChain. String coefficients are copied at note-on; the excitation is
+// read in place (resource()). Delay-line memory belongs to the VoicePool (attach()), sized at
+// construction for A0 at 192 kHz.
 class PianoVoice {
 public:
     static constexpr int kLineFrames = 8192; // A0 at 192 kHz needs ~6980
     static constexpr std::size_t kMemoryFrames = static_cast<std::size_t>(kLineFrames) * dsp::piano::kMaxLoops;
 
     void attach(float* memory) noexcept { memory_ = memory; }
-    void start(const model::SamplerParams& p, const model::PianoParams& pp, const PianoKey& key, int note,
-               float velocity, float rate) noexcept;
+    void start(const model::SamplerParams& p, const model::PianoParams& pp, const PianoTables& tables, int note,
+               float velocity, float rate, std::uint32_t seed) noexcept;
     void release() noexcept;
     void kill() noexcept { chain_.kill(); }
     bool active() const noexcept { return chain_.active() && !silent_; }
     bool releasing() const noexcept { return damped_; }
     float level() const noexcept { return chain_.level() * std::min(1.0f, level_); }
     int note() const noexcept { return note_; }
+    // The excitation tables this voice reads (nullptr once it has read them all).
+    const void* resource() const noexcept { return age_ < excite_until_ ? exc_ : nullptr; }
 
     void render(float* left, float* right, std::size_t frames, const model::SamplerParams& p) noexcept;
 
-    // Hammer contact time in ms (felt compression: shorter for harder hits, harder felt, treble).
-    static double contact_ms(float velocity, float hardness, int note) noexcept;
 
 private:
     struct Loop {
@@ -55,7 +54,7 @@ private:
         double a1_damp = 0.0;
         double gain = 0.0; // excitation share
     };
-    double excitation(int n) const noexcept;  // hammer pulse at sample n, minus its strike-point echo
+    double excitation(int n) const noexcept;  // layer crossfade at sample n, minus its strike-point echo
     double step(Loop& l, double in) noexcept; // one sample: returns the delay line's output
 
     VoiceChain chain_;
@@ -64,11 +63,21 @@ private:
     int loop_count_ = 0;
     float rate_ = 48000.0f;
     int note_ = 60;
-    // Hammer
-    int pulse_len_ = 1;
+    // Excitation
+    const PianoExcitation* exc_ = nullptr;
+    const float* layer0_ = nullptr;
+    const float* layer1_ = nullptr;
+    double w0_ = 1.0; // layer weights
+    double w1_ = 0.0;
+    int exc_len_ = 0;
     int strike_delay_ = 1; // samples between the pulse and its reflection from the near end
+    int excite_until_ = 0;
     int age_ = 0;
-    double pulse_amp_ = 0.0;
+    // Key and hammer thump (KEY NOISE)
+    float thump_ = 0.0f;
+    float thump_dec_ = 0.999f;
+    float thump_lp_ = 0.0f;
+    std::uint32_t noise_ = 1;
     // Damper
     bool has_damper_ = true;
     bool damped_ = false;

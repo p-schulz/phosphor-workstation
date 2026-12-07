@@ -115,14 +115,10 @@ void SnapshotBuilder::fill_instruments(const model::Document& doc, std::uint32_t
             b.tables = cache.second.get();
             s.table_refs[ii] = cache.second;
         }
-        if (inst.kind == model::InstrumentKind::Piano) {
-            auto& cache = piano_[ii];
-            const PianoTableKey key = PianoTableKey::of(inst.piano, rate);
-            if (!cache.second || !(cache.first == key)) {
-                cache = {key, build_piano_tables(inst.piano, rate, piano_dispersion_)};
-            }
-            b.piano_tables = cache.second.get();
-            s.piano_refs[ii] = cache.second;
+        if (inst.kind == model::InstrumentKind::Piano && piano_[ii].second &&
+            piano_[ii].second->excitation->rate == rate) {
+            b.piano_tables = piano_[ii].second.get(); // possibly for older parameters: piano_wanted()
+            s.piano_refs[ii] = piano_[ii].second;
         }
     }
     s.current_instrument = doc.current;
@@ -214,6 +210,35 @@ std::optional<StretchKey> SnapshotBuilder::stretch_wanted(const model::Document&
 
 void SnapshotBuilder::set_stretch(int slot, const StretchKey& key, model::SampleRef data) {
     stretch_[static_cast<std::size_t>(slot)] = {key, std::move(data)};
+}
+
+std::optional<PianoTableKey> SnapshotBuilder::piano_wanted(const model::Document& doc, int slot,
+                                                           std::uint32_t rate) const {
+    const model::Instrument& inst = doc.instruments[static_cast<std::size_t>(slot)];
+    if (inst.kind != model::InstrumentKind::Piano) {
+        return std::nullopt;
+    }
+    const PianoTableKey key = PianoTableKey::of(inst.piano, rate);
+    const auto& cached = piano_[static_cast<std::size_t>(slot)];
+    if (cached.second && cached.first == key) {
+        return std::nullopt;
+    }
+    return key;
+}
+
+void SnapshotBuilder::set_piano(int slot, const PianoTableKey& key, std::shared_ptr<const PianoTables> tables,
+                                PianoCache cache) {
+    piano_[static_cast<std::size_t>(slot)] = {key, std::move(tables)};
+    piano_cache_ = std::move(cache);
+}
+
+void SnapshotBuilder::piano_now(const model::Document& doc, std::uint32_t rate) {
+    for (int i = 0; i < model::kInstruments; ++i) {
+        if (const auto key = piano_wanted(doc, i, rate)) {
+            auto tables = build_piano_tables(doc.instruments[static_cast<std::size_t>(i)].piano, rate, piano_cache_);
+            piano_[static_cast<std::size_t>(i)] = {*key, std::move(tables)};
+        }
+    }
 }
 
 void SnapshotBuilder::stretch_now(const model::Document& doc, int bpm10, std::uint32_t sample_rate) {

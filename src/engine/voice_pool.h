@@ -86,6 +86,7 @@ public:
             const void* r = v.kind == Kind::Sampler ? static_cast<const void*>(v.sv.sample())
                             : v.kind == Kind::Wave  ? static_cast<const void*>(v.wv.tables())
                             : v.kind == Kind::Snes  ? static_cast<const void*>(v.snes.brr())
+                            : v.kind == Kind::Piano ? v.pv.resource()
                                                     : nullptr;
             if (r && !fn(r)) {
                 return false;
