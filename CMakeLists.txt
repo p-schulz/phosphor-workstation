@@ -50,6 +50,7 @@ add_library(phosphor_core STATIC
     src/dsp/gate_reverb.cpp
     src/dsp/limiter.cpp
     src/dsp/piano_design.cpp
+    src/dsp/piano_hammer.cpp
     src/dsp/spectrum.cpp
     src/dsp/stretch.cpp
     src/dsp/yin.cpp
