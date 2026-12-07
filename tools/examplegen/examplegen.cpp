@@ -132,6 +132,11 @@ void build_library() {
     put(named(synth_bass("SYNTH BASS", 600.0f, 0.6f), "SYNTH BASS"));
     put(named(drum_kit("DRUM KIT"), "DRUM KIT"));
     put(named(bell("GLASS BELL"), "GLASS BELL"));
+    // Modelled keys (M12).
+    put(epiano("TINE"));
+    put(epiano("TINE BARK"));
+    put(epiano("REED"));
+    put(epiano("FM KEYS"));
     // Shapes (WAVEFORMS).
     put(shape("SHAPE SINE", OscWave::Sine, -4.0f));
     put(shape("SHAPE TRIANGLE", OscWave::Triangle, -2.4f));

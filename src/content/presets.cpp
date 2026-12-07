@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <string_view>
 
 #include "engine/offline.h"
 #include "io/snes.h"
@@ -36,6 +37,28 @@ Instrument electric_piano() {
     i.sampler.filter_env = Adsr{2.0f, 500.0f, 0.2f, 500.0f};
     i.sampler.key_track = 0.4f;
     i.sampler.volume_db = -4.0f;
+    return i;
+}
+
+Instrument epiano(const char* name) {
+    Instrument i = make_instrument(InstrumentKind::Epiano, name);
+    const std::string_view n = name;
+    if (n == "TINE BARK") { // closer to the pickup axis and a wide swing: growl when played hard
+        i.epiano.pickup = 0.45f;
+        i.epiano.drive = 0.8f;
+        i.epiano.hardness = 0.7f;
+        i.epiano.bell = 0.6f;
+    } else if (n == "REED") {
+        i.epiano.model = EpianoModel::Reed;
+        i.epiano.drive = 0.5f;
+        i.epiano.bell = 0.4f;
+        i.epiano.damper_ms = 120.0f;
+    } else if (n == "FM KEYS") {
+        i.epiano.model = EpianoModel::Fm;
+        i.epiano.fm_ratio = 14.0f;
+        i.epiano.fm_index = 1.2f;
+    }
+    i.sampler.volume_db = -4.0f; // like E.PIANO: room for chords before the limiter
     return i;
 }
 
