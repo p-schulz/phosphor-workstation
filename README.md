@@ -29,7 +29,7 @@ Windows (from a "x64 Native Tools" prompt, or prefix each command with `tools\wi
     ctest --preset win-debug
     build\win-debug\phosphor.exe
 
-Linux / Raspberry Pi (64-bit; installs packages, builds, tests; details in [docs/linux.md](docs/linux.md)):
+Linux / Raspberry Pi (64-bit Debian or Arch; installs packages, builds, tests; details in [docs/linux.md](docs/linux.md)):
 
     tools/setup-linux.sh
     tools/run-linux.sh
