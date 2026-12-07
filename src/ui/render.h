@@ -22,11 +22,13 @@ public:
     const StatusInfo& status() const override { return status_; }
     double time_s() const override { return 0.0; }
     const AudioInfo& audio() const override { return audio_; }
+    std::uint32_t pull_scope(std::vector<float>& out) override;
     const engine::AudioConfig& audio_config() const override { return audio_config_; }
     void set_audio_config(const engine::AudioConfig& config) override { audio_config_ = config; }
     const MidiInfo& midi() const override { return midi_; }
     const MidiConfig& midi_config() const override { return midi_config_; }
     void set_midi_config(const MidiConfig& config) override { midi_config_ = config; }
+    void set_midi_mappings(const std::vector<MidiMapping>& mappings) override { midi_config_.mappings = mappings; }
     const MidiOutConfig& midi_out_config() const override { return midi_out_; }
     void set_midi_out_config(const MidiOutConfig& config) override { midi_out_ = config; }
     int page_modifier() const override { return page_modifier_; }
@@ -54,6 +56,13 @@ public:
     std::optional<std::string> run_host_command(const Command& command) override;
 
     StatusInfo& mutable_status() { return status_; }
+    // Page D's playhead in tests (-1 = nothing playing).
+    float play_position(int) override { return play_position_; }
+    // Page X: the demo plugins (ui/demo_plugin.h), so it renders without installed plugins.
+    const std::vector<engine::PluginChoice>& plugin_catalog() const override;
+    std::string plugin_formats() const override { return "DEMO"; }
+    engine::PluginInstance* plugin_instance(std::uint32_t uid) const override;
+    void set_play_position(float p) { play_position_ = p; }
 
 private:
     DisplayStatus display_;
@@ -72,6 +81,9 @@ private:
     std::filesystem::path browse_folder_;
     std::filesystem::path projects_folder_; // tests: where EXPORT and LIBRARY write
     ProjectInfo project_;
+    bool scope_rendered_ = false;
+    float play_position_ = -1.0f;
+    mutable std::vector<std::shared_ptr<engine::PluginInstance>> demo_instances_;
 };
 
 // Loads assets/fonts/phosphor_8x12 and phosphor_8x8 from `asset_dir`.

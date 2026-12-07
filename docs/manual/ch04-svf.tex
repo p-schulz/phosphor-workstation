@@ -1,0 +1,236 @@
+\chapter{The state-variable filter}\label{ch:svf}
+
+Every voice of the kinds \fld{SAMPLER}, \fld{WAVE} and \fld{SYNTH} ends in one filter, and the
+\fld{LOFI} effect uses the same one: a 2-pole \emph{state-variable filter} (SVF) discretised by
+trapezoidal integration. The structure is the topology-preserving transform (TPT) SVF of
+Zavalishin~\cite{zavalishin}, in the closed form published by Simper~\cite{simper}. This chapter
+derives it, because its behaviour---how the cutoff warps near Nyquist, why it stays stable when
+the cutoff is swept fast---follows directly from the derivation.
+
+\section{The analog prototype}
+
+The SVF is two integrators in a loop (Figure~\ref{fig:svf-analog}). The input, minus the damped
+band-pass output and the low-pass output, is the high-pass signal; integrating it gives the
+band-pass, integrating that the low-pass:
+\begin{equation}\label{eq:svf-analog}
+  y_\mathrm{HP} = x - k\,y_\mathrm{BP} - y_\mathrm{LP},\qquad
+  \dot y_\mathrm{BP} = \omega_c\, y_\mathrm{HP},\qquad
+  \dot y_\mathrm{LP} = \omega_c\, y_\mathrm{BP}.
+\end{equation}
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}
+  \node (x) {$x$};
+  \node[sum,right=8mm of x] (s) {};
+  \node[node,right=8mm of s] (hp) {};
+  \node[gain,right=6mm of hp] (wc1) {$\omega_c$};
+  \node[integ,right=6mm of wc1] (i1) {};
+  \node[node,right=8mm of i1] (bp) {};
+  \node[gain,right=6mm of bp] (wc2) {$\omega_c$};
+  \node[integ,right=6mm of wc2] (i2) {};
+  \node[node,right=8mm of i2] (lp) {};
+  \node[right=8mm of lp] (ylp) {$y_\mathrm{LP}$};
+  \node[gainl,below=10mm of bp] (k) {$k$};
+  \draw[sig] (x) -- (s);
+  \draw[thick] (s) -- (hp);
+  \draw[sig] (hp) -- (wc1);
+  \draw[sig] (wc1) -- (i1);
+  \draw[thick] (i1) -- (bp);
+  \draw[sig] (bp) -- (wc2);
+  \draw[sig] (wc2) -- (i2);
+  \draw[thick] (i2) -- (lp);
+  \draw[sig] (lp) -- (ylp);
+  \draw[sig] (bp) -- (k);
+  \draw[sig] (k) -| node[minus,pos=0.93,right]{$-$} (s.south east);
+  \draw[sig] (lp) -- ++(0,-22mm) -| node[minus,pos=0.96,left]{$-$} (s.south west);
+  \draw[sig] (hp) -- ++(0,9mm) node[above]{$y_\mathrm{HP}$};
+  \draw[sig] (bp) -- ++(0,9mm) node[above]{$y_\mathrm{BP}$};
+\end{tikzpicture}
+\caption{The analog state-variable filter: two integrators and a damped feedback.}\label{fig:svf-analog}
+\end{figure}
+
+With $s$ normalised to the cutoff ($\omega_c=1$), the three outputs are
+\begin{equation}\label{eq:svf-h}
+  H_\mathrm{LP}(s) = \frac{1}{s^2+ks+1},\qquad
+  H_\mathrm{BP}(s) = \frac{s}{s^2+ks+1},\qquad
+  H_\mathrm{HP}(s) = \frac{s^2}{s^2+ks+1}.
+\end{equation}
+The denominator is the same for all: the poles are those of a damped resonator with damping
+$k=2R$ (in Zavalishin's notation) and quality $Q=1/k$. At the cutoff, $s=j$, the low-pass has
+$|H_\mathrm{LP}(j)| = 1/k$: with $k=2$ it is $-6\dB$ down (two real poles at $s=-1$), with small
+$k$ it rises into a resonant peak of $20\log_{10}(1/k)$ decibels.
+
+\fld{RESO} $r\in[0,1]$ maps linearly onto the damping,
+\begin{equation}\label{eq:reso}
+  k = 2 - 1.95\,r, \qquad Q = \frac1k \in [0.5,\,20],
+\end{equation}
+so the peak at the cutoff ranges from $-6\dB$ to $+26\dB$; the filter never self-oscillates.
+
+\section{Trapezoidal integration}
+
+To run (\ref{eq:svf-analog}) in discrete time, each integrator is replaced by its trapezoidal
+approximation. Integrating $\omega_c x$ over one sample period by the trapezoid rule gives
+\begin{equation}
+  y[n] = y[n-1] + \frac{\omega_c T}{2}\bigl(x[n] + x[n-1]\bigr),
+\end{equation}
+which is the bilinear transform $s \leftarrow \frac{2}{T}\frac{z-1}{z+1}$ of a single integrator.
+Written with one state variable $s_1$ (transposed direct form II), it becomes the structure of
+Figure~\ref{fig:tpt-int}: with $g=\omega_c T/2$,
+\begin{equation}\label{eq:tpt-int}
+  y[n] = g\,x[n] + s_1[n],\qquad s_1[n+1] = y[n] + g\,x[n] = 2y[n] - s_1[n].
+\end{equation}
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}
+  \node (x) {$x$};
+  \node[gain,right=6mm of x] (g) {$g$};
+  \node[node,right=6mm of g] (n1) {};
+  \node[sum,right=10mm of n1] (s) {};
+  \node[node,right=8mm of s] (n2) {};
+  \node[right=8mm of n2] (y) {$y$};
+  \node[sum,below=12mm of s] (s2) {};
+  \node[delay,left=8mm of s2] (d) {$z^{-1}$};
+  \draw[sig] (x) -- (g);
+  \draw[thick] (g) -- (n1);
+  \draw[sig] (n1) -- (s);
+  \draw[thick] (s) -- (n2);
+  \draw[sig] (n2) -- (y);
+  \draw[sig] (n2) |- (s2);
+  \draw[sig] (n1) |- ($(s2.west)+(-14mm,-6mm)$) -| (s2.south);
+  \draw[sig] (s2) -- (d);
+  \draw[sig] (d.west) -| ++(-4mm,6mm) |- ($(s.south)+(0,-4mm)$) -- (s.south);
+  \node[lbl,above=0.5mm of d] {$s_1$};
+\end{tikzpicture}
+\caption{The trapezoidal integrator (\ref{eq:tpt-int}): instantaneous gain $g$ plus a state that
+remembers $y + gx$.}\label{fig:tpt-int}
+\end{figure}
+
+The point of this form is that the integrator's output depends on its \emph{current} input
+through the gain $g$---it has no unit delay in its forward path. Replacing both integrators of
+Figure~\ref{fig:svf-analog} by it keeps the topology of the analog filter, and with it the way the
+analog filter behaves when its cutoff moves. The price is a feedback loop without a delay, a
+\emph{zero-delay feedback} loop, which has to be solved.
+
+\section{Solving the zero-delay feedback}
+
+Let $s_1$ and $s_2$ be the states of the band-pass and low-pass integrators. Within one sample,
+(\ref{eq:svf-analog}) and (\ref{eq:tpt-int}) give three equations in three unknowns:
+\begin{equation}
+  y_\mathrm{HP} = x - k\,y_\mathrm{BP} - y_\mathrm{LP},\qquad
+  y_\mathrm{BP} = g\,y_\mathrm{HP} + s_1,\qquad
+  y_\mathrm{LP} = g\,y_\mathrm{BP} + s_2 .
+\end{equation}
+Substituting the first and the third into the second,
+$y_\mathrm{BP} = g\bigl(x - k y_\mathrm{BP} - g y_\mathrm{BP} - s_2\bigr) + s_1$, so
+\begin{equation}\label{eq:svf-solve}
+  y_\mathrm{BP} = \frac{s_1 + g\,(x - s_2)}{1 + g(g+k)}, \qquad
+  y_\mathrm{LP} = s_2 + g\,y_\mathrm{BP},\qquad
+  y_\mathrm{HP} = x - k\,y_\mathrm{BP} - y_\mathrm{LP}.
+\end{equation}
+With $a_1 = 1/(1+g(g+k))$, $a_2 = g a_1$, $a_3 = g a_2$ and $v_3 = x - s_2$, this is the form
+\phos{} computes per sample:
+\begin{equation}\label{eq:svf-simper}
+\begin{aligned}
+  v_1 &= a_1 s_1 + a_2 v_3, & s_1 &\leftarrow 2v_1 - s_1,\\
+  v_2 &= s_2 + a_2 s_1 + a_3 v_3, & s_2 &\leftarrow 2v_2 - s_2,
+\end{aligned}
+\end{equation}
+with $v_1=y_\mathrm{BP}$, $v_2=y_\mathrm{LP}$ and $y_\mathrm{HP} = x - k v_1 - v_2$. The
+coefficients, with their one division and one tangent, are computed once per chunk; per sample
+there are only multiplications and additions.
+
+\section{Frequency response and warping}
+
+The bilinear transform maps the whole analog frequency axis onto $0\ldots\fs/2$. A digital
+frequency $\omega=2\pi f/\fs$ sees the analog filter at
+\begin{equation}\label{eq:warp}
+  \Omega = \frac{2}{T}\tan\frac{\omega}{2}.
+\end{equation}
+To put the digital cutoff exactly where the analog one was, the cutoff is \emph{prewarped}:
+$\omega_c \leftarrow \frac2T\tan\frac{\omega_c T}{2}$, which turns the integrator gain into
+\begin{equation}\label{eq:g}
+  g = \tan\frac{\pi \fc}{\fs}.
+\end{equation}
+\phos{} clamps $\fc$ to $10\Hz\ldots0.45\fs$, where $g$ is still finite. Figure~\ref{fig:svf-lp}
+shows the low-pass at $\fc=1\kHz$, measured from the impulse response of \phos's filter, against
+the analog prototype. Below a few kilohertz the two coincide; towards Nyquist the digital response
+falls to a zero at $\fs/2$ (Figure~\ref{fig:svf-warp}): the bilinear transform has squeezed the
+infinite analog axis into the finite digital one.
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}
+\begin{axis}[phos,xmode=log,freqaxis,ylabel={$|H_\mathrm{LP}|$ / dB},xmin=20,xmax=24000,ymin=-60,ymax=30,
+    legend pos=south west,legend style={font=\small}]
+  \addplot table[x=f,y=d0]{data/svf_lp.dat}; \addlegendentry{$r=0$ ($k=2$)}
+  \addplot table[x=f,y=d1]{data/svf_lp.dat}; \addlegendentry{$r=0.5$}
+  \addplot table[x=f,y=d2]{data/svf_lp.dat}; \addlegendentry{$r=0.8$}
+  \addplot table[x=f,y=d3]{data/svf_lp.dat}; \addlegendentry{$r=0.95$ ($k=0.15$)}
+  \addplot[gray,thick,densely dotted] table[x=f,y=a3]{data/svf_lp.dat}; \addlegendentry{analog, $r=0.95$}
+\end{axis}
+\end{tikzpicture}
+\caption{Low-pass at $\fc=1\kHz$, $\fs=48\kHz$, for four \fld{RESO} settings (\ref{eq:reso}),
+measured from \phos's filter. The peak at the cutoff is $20\log_{10}(1/k)$; above the cutoff
+the response falls by $12\dB$ per octave.}\label{fig:svf-lp}
+\end{figure}
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}
+\begin{axis}[phos,height=0.36\textwidth,xmode=log,freqaxis,xmin=200,xmax=24000,ymin=-60,ymax=6,
+    xtick={200,500,1000,2000,5000,10000,20000},xticklabels={200,500,1k,2k,5k,10k,20k},
+    ylabel={$|H_\mathrm{LP}|$ / dB},legend pos=south west,legend style={font=\small}]
+  \addplot table[x=f,y=digital]{data/svf_warp.dat}; \addlegendentry{digital (prewarped)}
+  \addplot table[x=f,y=analog]{data/svf_warp.dat}; \addlegendentry{analog prototype}
+\end{axis}
+\end{tikzpicture}
+\caption{Frequency warping at $\fc=10\kHz$, $r=0$: the cutoff is exact (prewarping), but above it
+the digital filter reaches $-\infty$ at $\fs/2=24\kHz$.}\label{fig:svf-warp}
+\end{figure}
+
+\section{Three outputs}
+
+\fld{FILTER} selects the output: \fld{LP} $v_2$, \fld{HP} $x - kv_1 - v_2$, \fld{BP} $v_1$, or
+\fld{OFF}. Figure~\ref{fig:svf-modes} shows them at the same cutoff and resonance. The band-pass
+output as taken here has a peak gain of $1/k$; it narrows as the resonance rises.
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}
+\begin{axis}[phos,height=0.38\textwidth,xmode=log,freqaxis,xmin=20,xmax=24000,ymin=-60,ymax=12,
+    ylabel={$|H|$ / dB},legend pos=south east,legend style={font=\small}]
+  \addplot table[x=f,y=lp]{data/svf_modes.dat}; \addlegendentry{\fld{LP}}
+  \addplot table[x=f,y=hp]{data/svf_modes.dat}; \addlegendentry{\fld{HP}}
+  \addplot table[x=f,y=bp]{data/svf_modes.dat}; \addlegendentry{\fld{BP}}
+\end{axis}
+\end{tikzpicture}
+\caption{The three outputs at $\fc=1\kHz$, $r=0.5$ ($k\approx1.03$).}\label{fig:svf-modes}
+\end{figure}
+
+\section{Modulating the cutoff}\label{sec:cutoff-mod}
+
+Because the TPT structure keeps the analog topology, its state variables keep their analog
+meaning (the integrator outputs), and the filter remains well behaved when $g$ changes from one
+chunk to the next---a direct-form biquad with the same response would not. \phos{} recomputes the
+coefficients every 32 samples from
+\begin{equation}\label{eq:cutoff}
+  \fc = f_0 \cdot 2^{\,E\,e_f(t) \,+\, K\,\frac{m-60}{12} \,+\, V_c\,u \,+\, L(t)},
+\end{equation}
+where $f_0$ is \fld{CUTOFF HZ}, $e_f(t)\in[0,1]$ the filter envelope (\fld{F.ATTACK} \ldots
+\fld{F.RELEASE}, shaped as in Section~\ref{sec:adsr}) scaled by \fld{ENV OCT} $E\in[-8,8]$
+octaves, $K$ the \fld{KEYTRACK} ($1$ = the cutoff follows the keyboard, centred on C4), $V_c$
+\fld{VEL>CUT OC} octaves at full velocity $u=1$, and $L(t)$ the LFO's contribution of a
+\fld{SYNTH} instrument (\fld{LFO>CUTOFF}, Chapter~\ref{ch:osc}). All modulation is additive in
+octaves, i.e.\ multiplicative in hertz, as on a voltage-controlled filter with an exponential
+converter.
+
+\paragraph{On \pg{7}.} The filter is the right-hand column (Figure~\ref{fig:page-7}). A classic
+plucked bass: \fld{FILTER} \fld{LP}, \fld{CUTOFF HZ} 300, \fld{RESO} 40, \fld{ENV OCT} $+4$,
+\fld{F.ATTACK} 2, \fld{F.DECAY} 250, \fld{F.SUSTAIN} 0. The envelope opens the filter four octaves
+above $300\Hz$ at the attack and closes it within a quarter of a second. Add \fld{VEL>CUT OC} 1
+and harder notes start an octave brighter.
+
+\section*{Summary}
+The filter is the analog SVF (\ref{eq:svf-analog}) with both integrators discretised by the
+trapezoid rule (\ref{eq:tpt-int}). The resulting zero-delay feedback loop is solved in closed form
+(\ref{eq:svf-solve}), (\ref{eq:svf-simper}). Prewarping (\ref{eq:g}) places the cutoff exactly;
+the bilinear transform compresses the response towards a zero at Nyquist. \fld{RESO} maps to
+damping $k=2-1.95r$, $Q\le20$. The cutoff (\ref{eq:cutoff}) is modulated in octaves by envelope,
+key, velocity and LFO, and the structure stays stable under it.

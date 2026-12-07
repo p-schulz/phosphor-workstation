@@ -25,7 +25,8 @@ int GbVoice::macro_value(const model::GbParams& p, int kind, int fallback) const
                                                        static_cast<int>(m.steps.size()) - 1))];
 }
 
-void GbVoice::start(const model::GbParams& p, int note, int from_note, float rate) {
+void GbVoice::start(const model::GbParams& p, int note, int from_note, float rate, bool takeover) {
+    const bool keep_output = takeover && active_;
     active_ = true;
     released_ = false;
     release_pending_ = false;
@@ -48,11 +49,13 @@ void GbVoice::start(const model::GbParams& p, int note, int from_note, float rat
     tick_acc_ = 0.0;
     ticks_ = 0;
     macro_pos_.fill(0);
-    last_digital_ = 0;
-    last_analog_ = 0.0f;
-    hp_cap_ = 0.0f;
+    if (!keep_output) {
+        last_digital_ = 0;
+        last_analog_ = 0.0f;
+        hp_cap_ = 0.0f;
+        blep_.reset();
+    }
     hp_factor_ = static_cast<float>(std::pow(0.999958, 4194304.0 / rate)); // Pan Docs "Audio Details"
-    blep_.reset();
     silent_frames_ = 0;
     tick60(p); // apply the first macro step immediately
 }
@@ -277,7 +280,9 @@ void GbVoice::render(float* left, float* right, std::size_t frames, const model:
         left[i] += s * pl;
         right[i] += s * pr;
         silent_frames_ = volume_ == 0 || stopped_ ? silent_frames_ + 1 : 0;
-        if ((released_ || stopped_) && silent_frames_ > 64) { // the band-limited tail has passed
+        // Off once the band-limited tail has passed and the capacitor has discharged to -80 dB (about
+        // 50 ms): ending earlier would cut its decaying offset off with a click.
+        if ((released_ || stopped_) && silent_frames_ > 64 && std::fabs(hp_cap_) < 1e-4f) {
             active_ = false;
             return;
         }

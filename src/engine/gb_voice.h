@@ -17,7 +17,9 @@ namespace phos::engine {
 // output high-pass (charge factor 0.999958 per 4.194304 MHz clock).
 class GbVoice {
 public:
-    void start(const model::GbParams& p, int note, int from_note, float rate);
+    // `takeover`: the note replaces the previous one on this channel (STRICT). The DAC step and the
+    // output capacitor carry on as on the hardware, so the change of note does not click.
+    void start(const model::GbParams& p, int note, int from_note, float rate, bool takeover = false);
     void release() { release_pending_ = true; } // applied at the next render (needs the macros)
     void kill() { active_ = false; }
     bool active() const { return active_; }

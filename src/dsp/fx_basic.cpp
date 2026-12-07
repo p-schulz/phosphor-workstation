@@ -1,5 +1,6 @@
 // CRUSH, LOFI, DELAY, DUCK and the unit factory.
 
+#include <algorithm>
 #include <cmath>
 #include <numbers>
 
@@ -35,6 +36,8 @@ std::unique_ptr<FxUnit> make_fx_unit(model::FxType type, float sample_rate) {
         return std::make_unique<DuckFx>(sample_rate);
     case model::FxType::Gate:
         return std::make_unique<GateFx>(sample_rate);
+    case model::FxType::Plugin: // an external plugin: the engine's plugin factory makes it (M10)
+        return nullptr;
     }
     return nullptr;
 }

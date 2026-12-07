@@ -82,9 +82,15 @@ constexpr const char* kNames[] = {"OFF", "CHORUS", "TAPE", "CRUSH", "LOFI", "PLA
 
 } // namespace
 
-const char* fx_name(FxType t) { return kNames[std::min<std::size_t>(static_cast<std::size_t>(t), kFxTypes - 1)]; }
+const char* fx_name(FxType t) {
+    return t == FxType::Plugin ? "PLUGIN" : kNames[std::min<std::size_t>(static_cast<std::size_t>(t), kFxTypes - 1)];
+}
 
 bool fx_from_name(std::string_view name, FxType& out) {
+    if (name == "PLUGIN") {
+        out = FxType::Plugin;
+        return true;
+    }
     for (int i = 0; i < kFxTypes; ++i) {
         if (name == kNames[i]) {
             out = static_cast<FxType>(i);
@@ -95,7 +101,7 @@ bool fx_from_name(std::string_view name, FxType& out) {
 }
 
 const FxParamInfo& fx_param(FxType t, int index) {
-    if (index < 0 || index >= kFxParams) {
+    if (index < 0 || index >= kFxParams || t == FxType::Plugin) { // a plugin's parameters are its own (Page X)
         return kNone;
     }
     return kParams[std::min<std::size_t>(static_cast<std::size_t>(t), kFxTypes - 1)][static_cast<std::size_t>(index)];
@@ -111,6 +117,9 @@ FxSlot make_fx(FxType type) {
 }
 
 void clamp_fx(FxSlot& s) {
+    if (s.type == FxType::Plugin) {
+        return;
+    }
     for (int i = 0; i < kFxParams; ++i) {
         const FxParamInfo& info = fx_param(s.type, i);
         float& v = s.p[static_cast<std::size_t>(i)];

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <array>
+#include <cstdint>
 #include <filesystem>
 #include <optional>
 #include <string>
@@ -23,6 +25,24 @@ struct MidiInputSetting {
     friend bool operator==(const MidiInputSetting&, const MidiInputSetting&) = default;
 };
 
+// MIDI learn (PLAN.md §7.6): a controller (CC on a channel) bound to a page field or a command.
+// ABS: 0..127 across the field's range. REL: relative encoder, 64 + n (65..127 up, 63..1 down; the
+// controls board of docs/hardware/concept.md). REL2: two's complement (1..63 up, 127..65 down).
+enum class CcMode : std::uint8_t { Absolute, Relative, Relative2 };
+inline constexpr std::array<std::string_view, 3> kCcModeNames = {"ABS", "REL", "REL2"};
+inline constexpr std::size_t kMaxMappings = 48;
+
+struct MidiMapping {
+    int cc = 0;
+    int channel = -1; // 0..15, -1 = any
+    CcMode mode = CcMode::Absolute;
+    std::string page;        // a field: the page id,
+    std::string field;       // the field's name (shown)
+    std::array<int, 4> at{}; // and the page's address for it
+    std::string command;     // or a command, run when the value rises to 64 or more
+    friend bool operator==(const MidiMapping&, const MidiMapping&) = default;
+};
+
 struct MidiConfig {
     std::vector<MidiInputSetting> inputs; // every input seen so far, by name
     engine::Placement placement = engine::Placement::Immediate;
@@ -32,6 +52,7 @@ struct MidiConfig {
     int keyjazz_velocity = 100;
     int master_cc = -1;       // CC bound to MASTER by CC learn, -1 = none
     int master_cc_channel = -1; // -1 = any channel
+    std::vector<MidiMapping> mappings; // MIDI learn
 
     MidiInputSetting* find(std::string_view name);
     const MidiInputSetting* find(std::string_view name) const;

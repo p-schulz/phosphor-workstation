@@ -10,6 +10,7 @@
 
 #include "engine/audio_backend.h"
 #include "engine/engine.h"
+#include "engine/plugin.h"
 #include "gfx/canvas.h"
 #include "model/workspace.h"
 #include "ui/commands.h"
@@ -125,6 +126,10 @@ public:
     virtual double time_s() const = 0;
 
     virtual const AudioInfo& audio() const = 0;
+    // Page A (spectrum analyser): appends the mono output that arrived since the last call and
+    // returns its sample rate (0 = no audio running). The engine tap runs only while a page keeps
+    // pulling. Headless: the first section of the project, rendered offline once.
+    virtual std::uint32_t pull_scope(std::vector<float>& out) = 0;
     virtual const engine::AudioConfig& audio_config() const = 0;
     // Reopens the device with `config` and persists it in settings.json.
     virtual void set_audio_config(const engine::AudioConfig& config) = 0;
@@ -133,6 +138,9 @@ public:
     virtual const MidiConfig& midi_config() const = 0;
     // Applies (opens/closes inputs, updates the engine) and persists in settings.json.
     virtual void set_midi_config(const MidiConfig& config) = 0;
+    // MIDI learn: replaces the controller mappings and persists them (settings.json); the engine
+    // consumes the learned controllers from then on.
+    virtual void set_midi_mappings(const std::vector<MidiMapping>& mappings) = 0;
     virtual const MidiOutConfig& midi_out_config() const = 0;
     virtual void set_midi_out_config(const MidiOutConfig& config) = 0;
     // Page key (settings.json "keys"): modifier + page id jumps to that page. 0 = off.
@@ -173,6 +181,21 @@ public:
 
     // Page L (M7): what each loop slot is doing. Headless: all stopped.
     virtual engine::LoopInfo loop_info() const { return {}; }
+    // Page D's playhead: 0..1 through the sound of the newest voice of instrument `index`, -1 when
+    // none plays. The engine watches the instrument only while a page keeps asking. Headless: -1.
+    virtual float play_position(int /*index*/) { return -1.0f; }
+
+    // External plugins (M10, Page X): what the last scan found that loads, the formats this build
+    // hosts ("" = none), and the live instance of the document's plugin `uid` (nullptr: not loaded
+    // yet, or no host). Headless: a demo catalog and demo instances, so Page X renders.
+    virtual const std::vector<engine::PluginChoice>& plugin_catalog() const {
+        static const std::vector<engine::PluginChoice> none;
+        return none;
+    }
+    virtual std::string plugin_formats() const { return {}; }
+    virtual engine::PluginInstance* plugin_instance(std::uint32_t /*uid*/) const { return nullptr; }
+    // "" when idle, else what the plugin scan is doing.
+    virtual std::string plugin_scan_status() const { return {}; }
 };
 
 } // namespace phos::ui

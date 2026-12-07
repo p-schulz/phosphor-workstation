@@ -1,0 +1,82 @@
+\chapter{Loops and VAPOR}\label{ch:loops}
+
+\section{The loop library}
+
+\pg{L} (Figure~\ref{fig:page-l}) has eight \emph{loop slots}: recorded phrases that play in time with
+the song, launched and stopped like clips. A slot takes its audio from an instrument's sample
+(\fld{FROM INST}) or from a file (\cmd{LOOP 3 LOAD <file>}); \cmd{RESAMPLE} renders the current
+section into the next free slot (or \cmd{RESAMPLE L3} into slot 3, \cmd{RESAMPLE I5} into instrument 5), so a pattern can be turned into a loop and chopped further.
+
+\screen{page-l}{\pg{L}, LOOP LIBRARY of VAPOR PLAZA: eight slots with bars, loop tempo, sync mode,
+launch quantisation and output track; the selected slot's settings and waveform; the VAPOR bar.}
+
+A slot of length $\Lambda$ seconds that spans \fld{BARS} bars of \fld{BEATS/BAR} beats has $B$ beats
+and its own tempo
+\begin{equation}
+  \beta_\mathrm{loop} = \frac{60\,B}{\Lambda}.
+\end{equation}
+While it plays, a slot keeps a \emph{musical phase} $\phi$ in beats that advances with the project
+tempo $\beta$, times \fld{SCREW} $\sigma\in[0.5,1]$ and the VAPOR slow-down $v$ (below):
+\begin{equation}\label{eq:loop-phase}
+  \phi[n+1] = \phi[n] + \frac{\beta\,\sigma\,v}{60\,\fs}\quad(\mathrm{mod}\ B).
+\end{equation}
+The \fld{SYNC} mode maps the phase to a position in the audio:
+\begin{description}
+  \item[\fld{VARI}] (varispeed) position $= \frac{\phi}{B}\Lambda$: the loop is sped up or slowed
+    down, and its pitch follows, by the ratio $\beta\sigma v/\beta_\mathrm{loop}$---the sound of a
+    record played at the wrong speed.
+  \item[\fld{STRETCH}] the same on a time-stretched copy rendered for the current tempo (in the
+    background; until it is ready the slot plays \fld{VARI}): the pitch stays, or moves by
+    \fld{SHIFT} semitones.
+  \item[\fld{SLICE}] the phase picks one of \fld{SLICES} equal slices; each plays from its start at
+    the original speed and is cut, with a short fade, when the next one is due---the way breakbeats
+    are re-timed in a hardware sampler.
+\end{description}
+A tempo change reflows every slot at once, in every mode. \fld{QUANT} delays a launch to the next
+beat or bar; \key{Enter} or a click on a slot plays or stops it. A track of type \fld{LOOPS} plays
+the slots from the sequencer: the notes C4--G4 launch slots 1--8 for as long as they are held.
+\fld{GAIN}, \fld{LP} (a low-pass from $200\Hz$ to open) and \fld{REV} (reverse) complete a slot.
+
+\section{VAPOR}
+
+VAPOR is one knob, $0\ldots100$, that moves the whole master towards the slowed, dark, washed-out
+sound of vaporwave. With $a$ = VAPOR/100 it drives, in the master chain after the master inserts, a
+plate reverb, a low-pass and a tape stage, and slows every loop:
+\begin{equation}\label{eq:vapor}
+\begin{gathered}
+  \text{plate mix } 0.4a,\quad \text{plate decay } 0.5 + 0.45a,\quad
+  \text{low-pass } 20\kHz\cdot 10^{-a},\\
+  \text{wow } 0.8a,\quad \text{flutter } 0.35a,\quad \text{drive } 0.25a,\quad \text{hiss } 0.6a,\quad
+  \text{loop speed } v = 1 - 0.3a .
+\end{gathered}
+\end{equation}
+The low-pass falls exponentially from $20\kHz$ to $2\kHz$, one decade over the travel of the
+knob, so equal knob movements sound like equal changes of brightness (Figure~\ref{fig:vapor}). At
+100 the loops play at 70\,\% speed: in \fld{VARI} mode $12\log_2 0.7\approx-6.2$ semitones, almost a
+tritone lower.
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1,horizontal sep=20mm},width=0.46\textwidth,height=0.36\textwidth,
+    xlabel={VAPOR},xmin=0,xmax=100]
+  \nextgroupplot[ylabel={low-pass / Hz},ymode=log,log basis y=10,ymin=1500,ymax=25000,
+      ytick={2000,5000,10000,20000},yticklabels={2k,5k,10k,20k}]
+    \addplot table[x=amount,y=lp_hz]{data/vapor.dat};
+  \nextgroupplot[ylabel={value},ymin=0,ymax=1.05,legend pos=north west,legend style={font=\scriptsize}]
+    \addplot table[x=amount,y=plate_mix]{data/vapor.dat}; \addlegendentry{plate mix}
+    \addplot table[x=amount,y=plate_decay]{data/vapor.dat}; \addlegendentry{plate decay}
+    \addplot table[x=amount,y=wow]{data/vapor.dat}; \addlegendentry{wow}
+    \addplot table[x=amount,y=speed]{data/vapor.dat}; \addlegendentry{loop speed}
+\end{groupplot}
+\end{tikzpicture}
+\caption{What the VAPOR knob does (\ref{eq:vapor}).}\label{fig:vapor}
+\end{figure}
+
+\cmd{VAPOR 50} sets it from the command line; it is also the bar at the bottom of \pg{L}. The
+project templates \cmd{NEW MALLSOFT}, \cmd{NEW FUTURE-FUNK} and \cmd{NEW CHIP-VAPOR} start from
+typical settings of the genre.
+
+\section*{Summary}
+Loop slots keep a musical phase (\ref{eq:loop-phase}) at the project tempo and map it to the audio by
+varispeed, time-stretch or slicing, so every tempo change reflows them. VAPOR is a macro
+(\ref{eq:vapor}) over plate, low-pass, tape and loop speed.

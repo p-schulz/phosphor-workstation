@@ -1,0 +1,201 @@
+\chapter{Mixing and effects}\label{ch:mixer}
+
+\section{Signal flow}
+
+Every voice and every loop slot plays into the bus of its track. From there the signal runs through
+the stages of Figure~\ref{fig:mixflow}; \pg{M} (Figure~\ref{fig:page-m}) shows them as eight strips
+plus the master, for tracks \fld{1}--\fld{8} or \fld{A}--\fld{H} (\key{Tab}).
+
+\begin{figure}[htbp]\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[box/.style={draw,thick,minimum height=7mm,minimum width=12mm,font=\small,align=center}]
+  \node (v) {track bus};
+  \node[box,right=5mm of v] (i1) {INS 1};
+  \node[box,right=3mm of i1] (i2) {INS 2};
+  \node[gain,right=4mm of i2] (f) {$g_t$};
+  \node[box,right=4mm of f] (p) {pan};
+  \node[node,right=5mm of p] (n) {};
+  \node[sum,right=16mm of n] (m) {};
+  \node[gaind,below=5mm of n] (sa) {$s_A$};
+  \node[box,below=4mm of sa] (ra) {RETURN A};
+  \node[gain,right=4mm of ra] (la) {};
+  \node[box,above=5mm of m] (snes) {SNES bus, direct};
+  \node[box,right=6mm of m] (mi) {master\\INS 1, 2};
+  \node[box,right=3mm of mi] (vp) {VAPOR};
+  \node[gain,right=4mm of vp] (mg) {M};
+  \node[box,right=4mm of mg] (lim) {limiter};
+  \node[right=4mm of lim] (out) {out};
+  \draw[sig] (v) -- (i1); \draw[sig] (i1) -- (i2); \draw[sig] (i2) -- (f); \draw[sig] (f) -- (p);
+  \draw[thick] (p) -- (n); \draw[sig] (n) -- (m);
+  \draw[sig] (n) -- (sa); \draw[sig] (sa) -- (ra); \draw[sig] (ra) -- (la); \draw[sig] (la) -| (m);
+  \draw[sig] (snes) -- (m);
+  \draw[sig] (m) -- (mi); \draw[sig] (mi) -- (vp); \draw[sig] (vp) -- (mg); \draw[sig] (mg) -- (lim); \draw[sig] (lim) -- (out);
+\end{tikzpicture}}
+\caption{The mixer. Per track: two inserts, the fader $g_t$ (smoothed), pan, and post-fader sends
+$s_A$, $s_B$ to the returns (only A drawn). Then the returns, the SNES bus and the direct bus
+(metronome, audition) join the sum; the master inserts, VAPOR, the master level M and the limiter
+follow.}\label{fig:mixflow}
+\end{figure}
+
+\screen{page-m}{\pg{M}, MIXER of VAPOR PLAZA: per strip the instrument, a post-fader peak meter
+($-60\ldots0$\,dBFS), the fader ($-60\ldots+6\dB$), pan, mute and solo, two inserts and two sends;
+the master strip has the master inserts and the two returns.}
+
+\paragraph{Working on \pg{M}.} The arrows move between strips and rows; \key{Left}/\key{Right}
+change the value. On an insert row, \key{+}/\key{$-$} cycle the effect type and \key{Enter} opens
+the effect in the panel below, with up to five parameters. A return's last parameter is its level.
+Faders and sends glide with the smoother (\ref{eq:smoother}), so they can be moved during playback
+without zipper noise. The fader and the pan of each track can also be automated
+(Chapter~\ref{ch:seq}) or learned to a hardware fader (Chapter~\ref{ch:learn}).
+
+\section{Modulation effects}
+
+\paragraph{CHORUS} follows the bucket-brigade choruses of the early 1980s: one delay line fed with
+the mono sum is read by two taps on opposite slopes of a triangle LFO $\Lambda(t)\in[-1,1]$,
+\begin{equation}
+  d_{L,R}(t) = d_0 \pm d_1\,\Lambda(t),\qquad d_0 = 3.5\ms,
+\end{equation}
+with $d_1 = 1.85\ms\cdot\mathrm{DEPTH}$ at $0.513\Hz$ (mode \fld{I}) or $0.863\Hz$ (\fld{II}), and
+a fast shallow vibrato ($0.35\ms$ at $9.75\Hz$) for \fld{I+II}. The opposite slopes make the two
+channels detune in opposite directions, which is where the width comes from. \fld{TONE} is a
+one-pole low-pass on the wet signal, as the clock filter of a BBD would be.
+
+\paragraph{TAPE} reads both channels from a short delay whose length wanders,
+\begin{equation}
+  d(t) = 7\ms + W\bigl(0.7\sin 2\pi\,0.55t + 0.3\,\eta(t)\bigr)
+       + F\bigl(0.7\sin2\pi\,7.3t + 0.3\sin 2\pi\,11.9t\bigr),
+\end{equation}
+with $W = 2\ms\cdot\mathrm{WOW}$, $F=0.12\ms\cdot\mathrm{FLUTTER}$ and $\eta$ a slowly drifting
+random value: the speed variations of a tape transport, which appear as pitch variations
+$\propto \dot d$. The signal is then saturated, $y = \tanh(Gx)\,(1+D)/G$ with $G=1+5D$
+(\fld{DRIVE} $D$), low-passed by the head loss at $14\kHz - 6\kHz\cdot D$, and \fld{HISS} adds
+filtered noise.
+
+\section{Degradation effects}
+
+\paragraph{CRUSH} holds every sample for $\fs/\mathrm{RATE}$ periods---without an anti-alias filter,
+the aliasing is the point---and quantises it to \fld{BITS} $b$:
+\begin{equation}
+  y = \frac{\mathrm{round}\bigl(x\,2^{\,b-1}\bigr)}{2^{\,b-1}} .
+\end{equation}
+
+\paragraph{LOFI} is the state-variable low-pass of Chapter~\ref{ch:svf} with an optional
+$\tanh(Dx)/D$ drive in front ($D = 1+4\,\mathrm{DRIVE}$); its cutoff glides in octaves.
+
+\section{Delay and ducking}
+
+\paragraph{DELAY} is synchronised to the tempo: \fld{TIME} is a note value from 1/16 to 1/2,
+including dotted and triplet values. The feedback path contains a one-pole low-pass (\fld{LP}), so
+each repeat is darker than the last. With \fld{PING} the mono input enters the left line and each
+line feeds the other: the repeats alternate between the channels. A tempo change glides the delay
+time over about $50\ms$ instead of jumping.
+
+\paragraph{DUCK} lowers a track whenever another one (\fld{SOURCE}) is loud---the ``pumping'' of
+side-chain compression. A peak follower $e$ on the source (attack $1\ms$, \fld{RELEASE}) is
+compared with \fld{THRESH} $\theta$, and the gain becomes
+\begin{equation}
+  g = 1 - \mathrm{DEPTH}\cdot\min\!\left(1,\ \frac{20\log_{10}(e/\theta)}{18}\right)
+\end{equation}
+above the threshold: full depth is reached $18\dB$ over it.
+
+\section{Reverbs}
+
+\paragraph{PLATE} is the plate-class reverberator of Dattorro~\cite{dattorro}, built from the
+figure and tables of the paper: a pre-delay and a bandwidth low-pass, four input allpass diffusers,
+and a ``tank'' of two cross-coupled branches, each with a modulated allpass, a delay, a damping
+low-pass, the decay gain and a second allpass (Figure~\ref{fig:plate}). Each output channel sums
+seven taps taken from both branches (Table~2 of the paper), which decorrelates left and right. Its delay lengths, given at $29\,761\Hz$ in the paper, are scaled to the
+engine rate. \fld{DECAY} is the tank gain, \fld{DAMP} the damping, \fld{PREDLY} the pre-delay up to
+$200\ms$, \fld{WIDTH} blends the two outputs.
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[box/.style={draw,thick,minimum height=6mm,font=\scriptsize,align=center,inner sep=2pt}]
+  \node (x) {$x$};
+  \node[box,right=4mm of x] (pd) {pre-\\delay};
+  \node[box,right=3mm of pd] (bw) {LP};
+  \node[box,right=3mm of bw] (ap) {4 allpass\\diffusers};
+  \node[node,right=5mm of ap] (n) {};
+  \node[sum,above right=6mm and 6mm of n] (s1) {};
+  \node[sum,below right=6mm and 6mm of n] (s2) {};
+  \node[box,right=3mm of s1] (m1) {mod.\\AP};
+  \node[box,right=3mm of m1] (d1) {delay};
+  \node[box,right=3mm of d1] (l1) {damp\\LP};
+  \node[gain,right=3mm of l1] (g1) {$\gamma$};
+  \node[box,right=3mm of g1] (a1) {AP};
+  \node[box,right=3mm of a1] (e1) {delay};
+  \node[box,right=3mm of s2] (m2) {mod.\\AP};
+  \node[box,right=3mm of m2] (d2) {delay};
+  \node[box,right=3mm of d2] (l2) {damp\\LP};
+  \node[gain,right=3mm of l2] (g2) {$\gamma$};
+  \node[box,right=3mm of g2] (a2) {AP};
+  \node[box,right=3mm of a2] (e2) {delay};
+  \draw[sig] (x) -- (pd); \draw[sig] (pd) -- (bw); \draw[sig] (bw) -- (ap); \draw[thick] (ap) -- (n);
+  \draw[sig] (n) |- (s1); \draw[sig] (n) |- (s2);
+  \draw[sig] (s1) -- (m1); \draw[sig] (m1) -- (d1); \draw[sig] (d1) -- (l1); \draw[sig] (l1) -- (g1); \draw[sig] (g1) -- (a1); \draw[sig] (a1) -- (e1);
+  \draw[sig] (s2) -- (m2); \draw[sig] (m2) -- (d2); \draw[sig] (d2) -- (l2); \draw[sig] (l2) -- (g2); \draw[sig] (g2) -- (a2); \draw[sig] (a2) -- (e2);
+  \draw[sig] (e1.east) -- ++(2mm,0) |- ($(s2.south)+(0,-4mm)$) -- (s2.south);
+  \draw[sig] (e2.east) -- ++(4mm,0) |- ($(s1.north)+(0,4mm)$) -- (s1.north);
+\end{tikzpicture}
+\caption{The Dattorro plate, simplified: each branch of the tank feeds the other, so the decay
+rings through both. $\gamma$ is \fld{DECAY}.}\label{fig:plate}
+\end{figure}
+
+\paragraph{GATE} is the gated reverb of 1980s drum sounds, in the two ways it was made.
+\fld{GATED}, the studio way: a large, bright room---a feedback delay network of four lines whose
+feedback matrix is the Householder reflection
+\begin{equation}
+  \mathbf{A} = \mathbf{I} - \tfrac{2}{N}\,\mathbf{1}\mathbf{1}^{\mathsf T},\qquad N=4,
+\end{equation}
+lossless and maximally mixing, with each line attenuated by $g_k = 10^{-3L_k/(T_{60}\fs)}$ for a
+reverberation time $T_{60}=2.5$\,s---through a noise gate keyed from the \emph{dry} signal: open
+while the input exceeds \fld{THRESH}, held for \fld{TIME}, then closed in $6\ms$. \fld{NONLIN} and
+\fld{REVERSE}, the digital-reverb way: no feedback at all, but 64 reflections spread over
+\fld{TIME} with a flat or rising envelope, after which nothing remains. Figure~\ref{fig:reverbs}
+compares the energy envelopes with the plate.
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}
+\begin{axis}[phos,height=0.4\textwidth,xlabel={$t$ / ms},ylabel={energy / dB},xmin=0,xmax=1000,ymin=-90,ymax=-30,
+    legend pos=north east,legend style={font=\small}]
+  \addplot table[x=ms,y=gated]{data/reverbs.dat}; \addlegendentry{GATE \fld{GATED}}
+  \addplot table[x=ms,y=nonlin]{data/reverbs.dat}; \addlegendentry{GATE \fld{NONLIN}}
+  \addplot table[x=ms,y=reverse]{data/reverbs.dat}; \addlegendentry{GATE \fld{REVERSE}}
+  \addplot table[x=ms,y=plate]{data/reverbs.dat}; \addlegendentry{PLATE, \fld{DECAY} 0.7}
+\end{axis}
+\end{tikzpicture}
+\caption{Energy envelopes (5\,ms RMS) of an impulse through GATE with \fld{TIME} $300\ms$ and
+through PLATE, 100\,\% wet, computed with \phos's effect units. The gated reverbs stop dead; the
+plate decays exponentially.}\label{fig:reverbs}
+\end{figure}
+
+\section{The master limiter}
+
+The last stage keeps the output below a ceiling $C$ ($-1$\,dBFS) without adding latency: no
+look-ahead, an instant attack and an exponential release. With $x_\mathrm{pk}[n]$ the larger of the
+two channel magnitudes,
+\begin{equation}\label{eq:limiter}
+  t[n] = \min\!\Bigl(1,\ \frac{C}{x_\mathrm{pk}[n]}\Bigr),\qquad
+  g[n] = \begin{cases} t[n], & t[n] < g[n-1],\\ t[n] + \bigl(g[n-1]-t[n]\bigr)c_r, & \text{otherwise,}\end{cases}
+\end{equation}
+with $c_r = e^{-1/(80\ms\cdot\fs)}$. Because $g\le t$ at every sample, $|g\,x|\le C$ is guaranteed.
+Figure~\ref{fig:limiter} shows a burst $6\dB$ over full scale.
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}
+\begin{axis}[phos,height=0.36\textwidth,xlabel={$t$ / ms},ylabel={},xmin=50,xmax=350,ymin=-2.2,ymax=2.2,
+    legend pos=south west,legend style={font=\small}]
+  \addplot[gray,thin] table[x=ms,y=in]{data/limiter.dat}; \addlegendentry{input}
+  \addplot[black,thin] table[x=ms,y=out]{data/limiter.dat}; \addlegendentry{output}
+  \addplot[black,dashed,thick] table[x=ms,y=gain]{data/limiter.dat}; \addlegendentry{gain $g$}
+\end{axis}
+\end{tikzpicture}
+\caption{The master limiter (\ref{eq:limiter}): a $200\Hz$ tone at $-12$\,dBFS jumps to $+6$\,dBFS
+for $100\ms$. The gain falls at once and recovers with the $80\ms$ release.}\label{fig:limiter}
+\end{figure}
+
+\section*{Summary}
+Tracks pass two inserts, a smoothed fader, constant-power pan and post-fader sends; returns, the SNES
+bus and the direct bus join the master, which runs two inserts, VAPOR, the master level and a
+zero-latency peak limiter (\ref{eq:limiter}). The effects range from modulated delays (CHORUS,
+TAPE) and degradation (CRUSH, LOFI) to a tempo-synced DELAY, side-chain DUCK, the Dattorro PLATE and
+two kinds of gated reverb.

@@ -1,6 +1,7 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <memory>
 #include <vector>
@@ -212,4 +213,31 @@ TEST_CASE("process does not allocate, even with notes, parameters and snapshots 
     }
     CHECK(rt::violations() == before);
     rt::set_abort_on_violation(true);
+}
+
+TEST_CASE("the output tap carries the mono output while enabled, nothing otherwise", "[engine][realtime]") {
+    Engine e;
+    e.prepare(kRate, 2);
+    e.send(EngineCommand::note_on(TestWave::Sine, 69, 1.0f));
+    render(e, 1024); // disabled: nothing is queued
+    ScopeTap::Block b;
+    CHECK_FALSE(e.pop_scope(b));
+
+    // Enabled: whole blocks of (L + R) / 2, in order, from odd host block sizes. The audio thread
+    // side runs under the debug allocation guard (render_offline is the device path).
+    e.set_scope(true);
+    const auto out = render(e, ScopeTap::kFrames * 3 + 100, 37);
+    std::vector<float> got;
+    while (e.pop_scope(b)) {
+        got.insert(got.end(), b.mono.begin(), b.mono.end());
+    }
+    REQUIRE(got.size() == ScopeTap::kFrames * 3);
+    for (std::size_t i = 0; i < got.size(); ++i) {
+        CHECK(got[i] == Approx(0.5f * (out[i * 2] + out[i * 2 + 1])).margin(1e-6));
+    }
+    CHECK(peak(out) > 0.2f);
+
+    e.set_scope(false);
+    render(e, ScopeTap::kFrames * 2);
+    CHECK_FALSE(e.pop_scope(b));
 }

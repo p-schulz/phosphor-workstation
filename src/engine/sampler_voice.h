@@ -26,6 +26,10 @@ public:
     const model::SampleData* sample() const noexcept { return sample_; }
     int slot() const noexcept { return slot_; }
     int note() const noexcept { return note_; }
+    // 0..1 through the sample (Page D's playhead).
+    float position() const noexcept {
+        return sample_ && sample_->frames > 0 ? static_cast<float>(pos_ / static_cast<double>(sample_->frames)) : 0.0f;
+    }
 
     // Adds into left/right. `pitch` multiplies the playback rate (bend, vibrato).
     void render(float* left, float* right, std::size_t frames, const model::SamplerParams& p, double pitch) noexcept;

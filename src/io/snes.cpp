@@ -32,12 +32,22 @@ model::BrrRef encode_for_snes(const model::SampleData& s, const model::SamplerPa
     }
     int loop_start = -1;
     if (loop) {
-        loop_start = static_cast<int>(std::lround(static_cast<double>(sampler.loop_start) * ratio));
-        // The loop end becomes the sample end: BRR loops from the last block back to loop_start.
-        const auto end = static_cast<std::size_t>(std::lround(static_cast<double>(sampler.loop_end) * ratio));
-        const auto start_block = static_cast<std::size_t>(loop_start / 16);
-        const std::size_t len_blocks = std::max<std::size_t>(1, (end - start_block * 16 + 8) / 16);
-        pcm.resize(std::min(pcm.size(), (start_block + len_blocks) * 16));
+        // BRR loops start on a block. Silence in front (under 16 samples) moves the loop start onto
+        // one, so the loop keeps its place and its length in whole blocks (exact with auto_align).
+        auto start = static_cast<std::size_t>(std::lround(static_cast<double>(sampler.loop_start) * ratio));
+        const double len = static_cast<double>(sampler.loop_end - sampler.loop_start) * ratio;
+        const auto len_frames = 16 * std::max<std::size_t>(1, static_cast<std::size_t>(std::lround(len / 16.0)));
+        const std::size_t pad = (16 - start % 16) % 16;
+        pcm.insert(pcm.begin(), pad, std::int16_t{0});
+        start += pad;
+        // The loop end becomes the sample end: BRR loops from the last block back to the loop start.
+        // If rounding left the source a few frames short, the loop continues from its start.
+        const std::size_t have = std::max(pcm.size(), start);
+        pcm.resize(start + len_frames, 0);
+        for (std::size_t i = have; i < pcm.size(); ++i) {
+            pcm[i] = pcm[start + (i - start) % (have - start > 0 ? have - start : 1)];
+        }
+        loop_start = static_cast<int>(start);
     }
     auto brr = std::make_shared<model::BrrSample>(model::brr_encode(pcm, loop_start, static_cast<int>(std::lround(rate))));
     return brr;

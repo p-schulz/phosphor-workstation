@@ -2,6 +2,7 @@
 // light pen), and the 32-harmonic spectrum of the cursor segment (bottom, also drawable). COMPUTE
 // turns the harmonics into waveforms (PLAN.md §7.3).
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdio>

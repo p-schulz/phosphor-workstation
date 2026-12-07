@@ -1,5 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include <atomic>
 #include <cstdint>
 #include <limits>
 #include <new>
@@ -72,6 +73,42 @@ TEST_CASE("rt guard counts allocations inside a realtime scope only", "[realtime
     }
     CHECK_FALSE(rt::in_realtime());
     CHECK(rt::violations() == before + 2);
+    rt::set_abort_on_violation(true);
+}
+
+TEST_CASE("rt guard counts a plugin's allocations in its foreign scope, not as violations", "[realtime][plugin]") {
+    if (!rt::guard_enabled()) {
+        SKIP("allocation guard is compiled in Debug builds only");
+    }
+    const auto before = rt::violations();
+    std::atomic<std::uint32_t> plugin_a{0};
+    std::atomic<std::uint32_t> plugin_b{0};
+    {
+        rt::Scope scope; // abort-on-violation stays on: a violation here would stop the test run
+        {
+            rt::ForeignScope call(plugin_a);
+            void* p = ::operator new(64);
+            ::operator delete(p);
+            {
+                rt::ForeignScope nested(plugin_b); // a plugin calling another (nested hosts)
+                ::operator delete(::operator new(8));
+            }
+            ::operator delete(::operator new(8)); // back in plugin A's scope
+        }
+        CHECK(rt::in_realtime());
+    }
+    CHECK(plugin_a.load() == 4);
+    CHECK(plugin_b.load() == 2);
+    CHECK(rt::violations() == before);
+
+    // Outside the foreign scope the engine's own code is guarded as before.
+    rt::set_abort_on_violation(false);
+    {
+        rt::Scope scope;
+        ::operator delete(::operator new(16));
+    }
+    CHECK(rt::violations() == before + 2);
+    CHECK(plugin_a.load() == 4);
     rt::set_abort_on_violation(true);
 }
 

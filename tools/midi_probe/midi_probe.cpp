@@ -6,6 +6,8 @@
 //   midi_probe --notes 200 --interval 50  200 notes, one every 50 ms (latency report input)
 //   midi_probe --listen 10                virtual input 'PHOSPHOR PROBE IN' for 10 s: prints what
 //                                         PHOSPHOR's MIDI out sends and the clock tick spacing
+//   midi_probe --cc 74 --notes 20         20 control changes CC 74 (channel 1), values rising 0..127,
+//                                         one every --interval ms (MIDI learn)
 //   options: --wait <s> (default 3), --note <0-127> (default 60), --hold <s> after sending (default 1)
 
 #include <algorithm>
@@ -24,7 +26,8 @@
 namespace {
 
 int usage() {
-    std::fputs("usage: midi_probe [--wait s] (--burst N | --notes N [--interval ms] | --listen s) [--note n] [--hold s]\n",
+    std::fputs("usage: midi_probe [--wait s] (--burst N | --notes N [--interval ms] [--cc n] | --listen s) [--note n] "
+               "[--hold s]\n",
                stderr);
     return 2;
 }
@@ -39,6 +42,7 @@ int main(int argc, char** argv) {
     long interval_ms = 50;
     double listen_s = 0.0;
     int note = 60;
+    int cc = -1; // >= 0: --notes sends control changes instead
     for (int i = 1; i < argc; ++i) {
         const std::string_view a = argv[i];
         if (i + 1 >= argc) {
@@ -55,6 +59,8 @@ int main(int argc, char** argv) {
             notes = std::atol(v);
         } else if (a == "--interval") {
             interval_ms = std::atol(v);
+        } else if (a == "--cc") {
+            cc = std::clamp(std::atoi(v), 0, 127);
         } else if (a == "--listen") {
             listen_s = std::atof(v);
         } else if (a == "--note") {
@@ -141,6 +147,13 @@ int main(int argc, char** argv) {
             out.send_message(0x80, n, 0);
             ++sent;
         }
+    } else if (cc >= 0) {
+        for (long i = 0; i < notes; ++i) {
+            const auto value = static_cast<unsigned char>(notes > 1 ? i * 127 / (notes - 1) : 127);
+            out.send_message(0xB0, static_cast<unsigned char>(cc), value);
+            std::this_thread::sleep_for(std::chrono::milliseconds(interval_ms));
+            ++sent;
+        }
     } else {
         for (long i = 0; i < notes; ++i) {
             out.send_message(0x90, n, 100);
@@ -151,7 +164,7 @@ int main(int argc, char** argv) {
         }
     }
     const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
-    std::printf("midi_probe: sent %ld note-on/off pairs in %.1f ms\n", sent, ms);
+    std::printf("midi_probe: sent %ld %s in %.1f ms\n", sent, cc >= 0 ? "control changes" : "note-on/off pairs", ms);
     std::fflush(stdout);
     std::this_thread::sleep_for(std::chrono::duration<double>(hold_s));
     return 0;

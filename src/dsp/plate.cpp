@@ -3,6 +3,7 @@
 // 29761 Hz and are scaled to the engine rate here. Implemented from the paper's figure and
 // tables; no third-party code.
 
+#include <algorithm>
 #include <cmath>
 #include <numbers>
 

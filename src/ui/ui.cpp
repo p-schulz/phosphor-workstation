@@ -28,6 +28,8 @@ Ui::Ui(AppContext& app, const Fonts& fonts, KeyMap keys) : app_(app), fonts_(fon
     pages_.push_back(make_synth_page());
     pages_.push_back(make_wavedraw_page());
     pages_.push_back(make_waveform_page());
+    pages_.push_back(make_analyser_page());
+    pages_.push_back(make_external_page());
     pages_.push_back(make_spectral_page());
     pages_.push_back(make_chip_page());
     pages_.push_back(make_vkeys_page());
@@ -376,12 +378,21 @@ void Ui::handle_event(const InputEvent& ev) {
 
     if (focus_ == Focus::Fields && p) {
         if (ev.type == InputEvent::Type::Key && ev.key == Key::Escape) {
+            if (learn_.active()) {
+                learn_.cancel();
+                message("MIDI LEARN CANCELLED");
+                return;
+            }
             focus_ = Focus::Command;
             return;
         }
         if (p->on_key(ev, *this)) {
             // A page that used a letter key: drop the character the OS sends after it.
             suppress_text_ = ev.type == InputEvent::Type::Key && (ev.key == Key::Char || ev.key == Key::Space);
+            return;
+        }
+        if (ev.type == InputEvent::Type::Text && (ev.ch == 'l' || ev.ch == 'L')) {
+            execute("LEARN"); // MIDI learn for the focused field (a page that uses L got it first)
             return;
         }
         if (ev.type == InputEvent::Type::Text) {

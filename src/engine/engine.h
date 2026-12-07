@@ -15,6 +15,7 @@
 #include "engine/loop_player.h"
 #include "engine/messages.h"
 #include "engine/midi_input.h"
+#include "engine/scope_tap.h"
 #include "engine/snes_bus.h"
 #include "engine/voice_pool.h"
 #include "engine/xrun_detector.h"
@@ -97,6 +98,14 @@ public:
     // Post-fader peak per bus since the last read (16 tracks + direct bus).
     std::array<float, kBusCount> read_track_peaks();
     LoopInfo read_loops() const;
+    // Page D's playhead: watch instrument `slot` (-1 stops). read_position() is the newest voice's
+    // position 0..1 through that instrument's sound, published once per block; -1 while none
+    // plays or before the engine has published for this slot.
+    void watch_position(int slot) { watch_slot_.store(slot, std::memory_order_relaxed); }
+    float read_position(int slot) const;
+    // Spectrum analyser tap (Page A): the output in mono blocks while enabled.
+    void set_scope(bool on) { scope_.set_enabled(on); }
+    bool pop_scope(ScopeTap::Block& out) { return scope_.pop(out); }
     // MIDI-out thread: next queued message (single consumer).
     bool pop_midi_out(MidiOutEvent& out) { return midi_out_.pop(out); }
     std::uint64_t midi_out_overflow() const { return midi_out_lost_.load(std::memory_order_relaxed); }
@@ -126,6 +135,7 @@ private:
         std::uint8_t data2 = 0;
         std::uint8_t port = 0;
         std::uint8_t track = 0; // sequencer events
+        bool to_plugin = false; // already handed to its instrument plugin by plugins_lookahead()
     };
 
     void apply_snapshot(const EngineSnapshot& s) noexcept;
@@ -133,8 +143,20 @@ private:
     bool voices_covered_by(const EngineSnapshot& s) const noexcept;
     void handle(const EngineCommand& c) noexcept;
     // engine_mix.cpp
-    void render_block(float* out, std::uint32_t frames, std::uint32_t channels, std::uint64_t frame) noexcept;
+    // `chunk_offset`: where these frames start in the current plugin chunk.
+    void render_block(float* out, std::uint32_t frames, std::uint32_t channels, std::uint64_t frame,
+                      std::uint32_t chunk_offset) noexcept;
     void mix_tracks(float* l, float* r, std::uint32_t frames, double bpm) noexcept;
+    // Instrument plugins (M10): the scheduled events of [start, start + frames) that go to a plugin
+    // reach it with their frame offsets, then each plugin renders the whole chunk once (the engine
+    // splits its own rendering at events; plugins are not split). mix_plugins() adds the slice
+    // [offset, offset + frames) of their output to the bus of the track that played them.
+    void plugins_lookahead(std::uint64_t start, std::uint32_t frames) noexcept;
+    PluginInstance* plugin_target(const Scheduled& e, int& bus) const noexcept;
+    void render_plugins(std::uint64_t start, std::uint32_t frames) noexcept;
+    void mix_plugins(std::uint32_t offset, std::uint32_t frames) noexcept;
+    // All notes off (CC 123) and sustain off to every instrument plugin (stop, PANIC).
+    void plugins_notes_off() noexcept;
     void run_fx(dsp::FxUnit* unit, const model::FxSlot& slot, float* l, float* r, std::uint32_t frames,
                 double bpm) noexcept;
     void master_chain(float* l, float* r, std::uint32_t frames, double bpm) noexcept;
@@ -160,6 +182,7 @@ private:
     void apply_due(std::uint64_t frame) noexcept;
     std::uint64_t next_due() const noexcept;
     void apply_midi(const Scheduled& e) noexcept;
+    bool learned(std::uint8_t channel, std::uint8_t cc) const noexcept; // MIDI learn: the UI's controller
     void enqueue(const Scheduled& e) noexcept;
     void schedule_sequencer(const seq::SeqEvent& ev) noexcept;
     void record(bool on, std::uint8_t note, std::uint8_t velocity, std::uint64_t frame) noexcept;
@@ -177,12 +200,16 @@ private:
     SpscRing<EngineCommand, kCommandCapacity> commands_;
     SpscRing<CcEvent, 256> cc_events_;
     SpscRing<RecEvent, 4096> rec_events_;
+    ScopeTap scope_;
     std::unique_ptr<MidiInputQueues> midi_; // ~2 MB: heap, not stack
 
     std::uint32_t sample_rate_ = 48000;
     std::uint64_t block_frame_ = 0; // engine frame counter (PLAN.md §6.4)
     TimeDll dll_;
     std::vector<float> left_;
+    std::vector<float> plugin_audio_; // kInstrumentSlots x 2 x kMaxBlock: instrument plugins' chunk output
+    std::array<PluginInstance*, kInstrumentSlots> chunk_plugins_{};
+    int chunk_plugin_count_ = 0;
     std::vector<float> right_;
     std::vector<float> bus_audio_; // kBusCount x 2 x kMaxBlock
     std::array<float*, kBusCount> bus_l_{};
@@ -195,6 +222,8 @@ private:
     std::array<std::atomic<float>, model::kLoopSlots> loop_phase_{};
     SpscRing<MidiOutEvent, 8192> midi_out_;
     std::atomic<std::uint64_t> midi_out_lost_{0};
+    std::atomic<int> watch_slot_{-1};
+    std::atomic<std::uint64_t> position_{0};      // high word: slot + 1 (0 = nothing), low word: float bits
     std::array<float, kTrackCount> auto_level_{}; // CC 7 x CC 11 automation, 1 = none
     std::array<float, kTrackCount> auto_volume_{};
     std::array<float, kTrackCount> auto_expr_{};

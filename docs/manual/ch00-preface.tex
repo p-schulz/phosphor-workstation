@@ -1,0 +1,48 @@
+\chapter{Preface}
+
+\phos{} is a music workstation that looks and works like the sampling computers of the early
+1980s: a monochrome screen of fixed \emph{pages}, a command line, and a light pen. Behind that
+surface it is a modern real-time synthesizer and sequencer. This book describes both sides, and
+the bridge between them.
+
+It is written in the spirit of a textbook rather than a reference card. Wherever \phos{} computes
+something that shapes the sound, the computation is written down, derived where the derivation
+helps, and plotted. The reader who only wants to make music can skip the equations: every chapter
+also explains, with screens, what to do on the pages it covers. The reader who wants to know why
+a filter rings or why a Game Boy note clicks will find the answer in the same place.
+
+\section*{How this book was made}
+
+Nothing in this book is drawn by hand. The plots are computed by feeding test signals through
+the very code the audio engine runs: the filter response in Chapter~\ref{ch:svf} is measured from
+\phos's state-variable filter, the aliasing in Chapter~\ref{ch:osc} from its synthesizer
+oscillator, the click in Chapter~\ref{ch:chips} from its Game Boy voice. The screens are rendered
+by the program itself in a theme made for paper.
+
+\section*{Notation}
+
+\begin{itemize}
+  \item $\fs$ is the sample rate of the audio device (typically $48\,000\Hz$), $T=1/\fs$ the
+        sample period. Discrete time is $n$, continuous time $t$.
+  \item $s$ is the Laplace variable, $z$ the $z$-transform variable, $z^{-1}$ a one-sample delay.
+  \item Levels in decibels are $20\log_{10}$ of an amplitude ratio; dBFS is relative to a
+        full-scale sine (amplitude 1).
+  \item Commands are set in \cmd{TYPEWRITER}, fields as they read on the screen in
+        \fld{SANS SERIF}, keys in \key{small caps}. A page is named by its id: \pg{7}, \pg{R}.
+\end{itemize}
+
+In block diagrams we follow the conventions of Zavalishin's \emph{The Art of VA Filter
+Design}~\cite{zavalishin}: a box with $\int$ is an integrator, a circle a summator (a minus sign at
+an input negates it), a triangle a gain, and a box with $z^{-1}$ a unit delay.
+\begin{center}
+\begin{tikzpicture}[node distance=12mm]
+  \node[integ] (i) {};
+  \node[sum,right=12mm of i] (s) {};
+  \node[gain,right=12mm of s] (g) {$k$};
+  \node[delay,right=12mm of g] (d) {$z^{-1}$};
+  \node[lbl,below=1mm of i] {integrator};
+  \node[lbl,below=1mm of s] {summator};
+  \node[lbl,below=1mm of g] {gain};
+  \node[lbl,below=1mm of d] {unit delay};
+\end{tikzpicture}
+\end{center}

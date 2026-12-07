@@ -157,6 +157,11 @@ bool Engine::sequencer_system(const Scheduled& e) noexcept {
         }
         if (tb.dest != model::MidiDest::External) {
             automation(e.track, e.data1, e.data2);
+            int bus = 0;
+            if (PluginInstance* p = e.to_plugin ? nullptr : plugin_target(e, bus)) {
+                p->bus = bus; // a CC lane on a plugin track (not handed over ahead: overflow)
+                p->add_event(PluginEvent{0, e.status, e.data1, e.data2});
+            }
         }
         return true;
     }

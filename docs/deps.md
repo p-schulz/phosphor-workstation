@@ -17,8 +17,9 @@ anything: no GPL/LGPL without explicit approval (CLAUDE.md).
 | Signalsmith Stretch | 1.4.0 | FetchContent git (shallow, no submodules), header only | MIT | `phosphor_core` (`src/dsp/stretch.cpp`: loop STRETCH cache, offline) | M7 |
 | Signalsmith Linear | 0.6.4 (pulled in by Stretch; declared first so only this pin is used) | FetchContent git (shallow), header only; uses Apple's Accelerate framework on macOS | MIT | Signalsmith Stretch (STFT / FFT) | M7 |
 | r8brain-free-src | version-6.5 (built-in Ooura FFT, no PFFFT) | FetchContent git (shallow), `r8bbase.cpp` compiled here | MIT (Ooura FFT: free use with notice) | import resampling (`CDSPResampler24`) | M3 |
+| VST3 SDK (pluginterfaces, public.sdk) | v3.8.1_build_84 | FetchContent git (shallow, two submodules; the SDK's own CMake is skipped), hosting sources compiled into `vst3_hosting` | MIT (since 3.8) | `phosphor_plugins` (VST3 hosting), test plugin in `tests/plugins` | M10 |
 
-Build-time only (not linked): CMake ≥ 3.24, Ninja, clang-format (optional `format` target).
+Build-time only (not linked): CMake ≥ 3.24, Ninja, clang-format with git-clang-format (optional `format` / `format_branch` targets; changed lines only). TeX Live / MacTeX with pgfplots and latexmk (optional `manual` target, docs/manual).
 
 miniaudio is built with `MA_NO_ENCODING MA_NO_GENERATION MA_NO_RESOURCE_MANAGER MA_NO_NODE_GRAPH MA_NO_ENGINE`:
 device I/O plus the WAV/AIFF (dr_wav), FLAC (dr_flac), MP3 (dr_mp3) decoders, and Ogg Vorbis through the bundled
@@ -29,7 +30,7 @@ In-house instead of a library (M1): SPSC ring (`src/core/spsc_ring.h`, instead o
 (`src/dsp/analysis.cpp`; KissFFT can replace it when resynthesis needs real-input FFTs).
 
 libremidi is built without Boost, JACK, PipeWire, network and computer-keyboard backends; on Windows only
-WinMM (Windows MIDI Services / UWP need NuGet downloads at configure time; decide in M10). Its fixed-size
+WinMM (Windows MIDI Services / UWP need NuGet downloads at configure time; decide in M11). Its fixed-size
 message mode needs Boost, so inputs use the raw-bytes callback instead and PHOSPHOR parses MIDI itself
 (`src/core/midi.h`): the callback still never allocates.
 

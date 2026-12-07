@@ -3,9 +3,11 @@
 #include <algorithm>
 
 #include "core/text.h"
+#include "engine/offline.h"
+#include "gfx/palette.h"
 #include "io/import.h"
 #include "io/project.h"
-#include "gfx/palette.h"
+#include "ui/demo_plugin.h"
 #include "ui/layout.h"
 
 namespace phos::ui {
@@ -25,6 +27,44 @@ std::optional<std::string> HeadlessContext::run_host_command(const Command& comm
         return "ERROR: " + command.verb + " NEEDS THE AUDIO ENGINE";
     }
     return std::nullopt;
+}
+
+const std::vector<engine::PluginChoice>& HeadlessContext::plugin_catalog() const { return demo_plugin_catalog(); }
+
+engine::PluginInstance* HeadlessContext::plugin_instance(std::uint32_t uid) const {
+    const model::PluginRef* ref = model::find_plugin(workspace_.doc().plugins, uid);
+    if (!ref) {
+        return nullptr;
+    }
+    for (const auto& p : demo_instances_) {
+        if (p->ref().uid == uid && p->ref().id == ref->id) {
+            return p.get();
+        }
+    }
+    // A demo plugin loads; any other format is a placeholder here (nothing is installed headless).
+    demo_instances_.push_back(
+        std::make_shared<engine::PluginInstance>(*ref, ref->format == "DEMO" ? make_demo_plugin(ref->name) : nullptr));
+    return demo_instances_.back().get();
+}
+
+std::uint32_t HeadlessContext::pull_scope(std::vector<float>& out) {
+    // A render does not play: Page A shows the project's first section, rendered offline once
+    // (deterministic, so the page can have a golden image).
+    constexpr std::uint32_t kRate = 48000;
+    if (scope_rendered_) {
+        return kRate;
+    }
+    scope_rendered_ = true;
+    engine::OfflineRender opt;
+    opt.sample_rate = kRate;
+    const model::SampleRef s = engine::render_section(workspace_.doc(), opt);
+    if (s) {
+        out.reserve(out.size() + s->frames);
+        for (std::size_t i = 0; i < s->frames; ++i) {
+            out.push_back(s->channels == 2 ? 0.5f * (s->left[i] + s->right[i]) : s->left[i]);
+        }
+    }
+    return kRate;
 }
 
 void HeadlessContext::keyjazz_note(int note, bool on) {

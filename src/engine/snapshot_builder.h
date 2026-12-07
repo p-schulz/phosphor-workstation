@@ -4,6 +4,8 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <string>
+#include <vector>
 
 #include "engine/messages.h"
 #include "model/workspace.h"
@@ -34,6 +36,16 @@ public:
     ~SnapshotBuilder();
 
     std::unique_ptr<EngineSnapshot> build(const model::Document& doc, std::uint32_t sample_rate);
+    // External plugins (M10): who makes the instances. Without a factory, plugins are left out
+    // (instruments silent, effect slots bypassed).
+    void set_plugin_factory(PluginFactory* factory) { plugin_factory_ = factory; }
+    // UI thread, before saving: the state each loaded plugin has now, written into `plugins` (the
+    // document's references). Placeholders keep the state they were made with.
+    void capture_plugin_states(std::vector<model::PluginRef>& plugins) const;
+    // UI thread: the instance of plugin `uid` the last build used (nullptr: none).
+    PluginInstance* plugin_instance(std::uint32_t uid) const;
+    // Forgets the placeholders, so the next build tries to load those plugins again (after a scan).
+    void drop_placeholders();
 
     // STRETCH slot `slot` at tempo `bpm10`: the cache to render, or nullopt (not STRETCH, empty or
     // already cached).
@@ -46,16 +58,31 @@ private:
     struct FxEntry {
         model::FxType type = model::FxType::Off;
         float rate = 0.0f;
+        PluginInstance* plugin = nullptr; // PLUGIN: the instance the unit wraps
         std::shared_ptr<dsp::FxUnit> unit;
     };
+    // A plugin instance kept between builds while its uid, plugin and rate stay the same.
+    struct PluginEntry {
+        std::uint32_t uid = 0;
+        std::uint32_t rate = 0;
+        std::string format;
+        std::string id;
+        std::shared_ptr<PluginInstance> instance;
+    };
+    std::shared_ptr<PluginInstance> plugin(const model::Document& doc, std::uint32_t uid, std::uint32_t rate,
+                                           std::vector<PluginEntry>& used);
     // Track inserts 0..31 (track * 2 + k), returns 32..33, master 34..35, VAPOR 36..38.
     static constexpr int kFxEntries = 39;
-    dsp::FxUnit* fx_unit(int entry, model::FxType type, std::uint32_t rate, EngineSnapshot& s);
-    void fill_instruments(const model::Document& doc, EngineSnapshot& s);
+    dsp::FxUnit* fx_unit(int entry, model::FxType type, std::uint32_t rate, EngineSnapshot& s,
+                         std::shared_ptr<PluginInstance> plugin = nullptr);
+    void fill_instruments(const model::Document& doc, std::uint32_t rate, EngineSnapshot& s,
+                          std::vector<PluginEntry>& used);
     void fill_loops(const model::Document& doc, EngineSnapshot& s);
-    void fill_fx(const model::Document& doc, std::uint32_t rate, EngineSnapshot& s);
+    void fill_fx(const model::Document& doc, std::uint32_t rate, EngineSnapshot& s, std::vector<PluginEntry>& used);
 
     std::array<FxEntry, kFxEntries> fx_{};
+    PluginFactory* plugin_factory_ = nullptr;
+    std::vector<PluginEntry> plugins_;
     std::array<std::pair<model::WavetableRef, std::shared_ptr<const WaveTables>>, model::kInstruments> tables_{};
     std::array<std::pair<StretchKey, model::SampleRef>, model::kLoopSlots> stretch_{};
 };

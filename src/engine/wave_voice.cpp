@@ -25,6 +25,26 @@ int WaveVoice::next_segment(int s, const model::WavetableParams& w) const {
     return std::min(s + 1, n - 1);
 }
 
+float WaveVoice::position(const model::WavetableParams& w) const noexcept {
+    if (!tables_) {
+        return 0.0f;
+    }
+    const int n = tables_->segments;
+    const int s = std::min(segment_, n - 1);
+    double begin = 0.0;
+    double total = 0.0;
+    for (int i = 0; i < n; ++i) { // bounded: at most 128 segments
+        const int cycles = std::max(1, tables_->cycles[static_cast<std::size_t>(i)]);
+        begin += i < s ? cycles : 0;
+        total += cycles;
+    }
+    if (next_segment(s, w) != s) { // still moving: add the progress through this segment
+        const int cycles = std::max(1, tables_->cycles[static_cast<std::size_t>(s)]);
+        begin += std::min(cycles_done_ + phase_, static_cast<double>(cycles));
+    }
+    return static_cast<float>(std::clamp(begin / total, 0.0, 1.0));
+}
+
 void WaveVoice::render(float* left, float* right, std::size_t frames, const model::SamplerParams& p,
                        const model::WavetableParams& w, double pitch) noexcept {
     if (!active()) {

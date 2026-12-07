@@ -263,7 +263,7 @@ TEST_CASE("The example library and projects load and play", "[library][examples]
         INFO(p.filename().string());
         CHECK(io::load_instrument(p, 48000, &error));
     }
-    for (const char* name : {"GB ADVENTURE", "SNES FIELD", "VAPOR PLAZA", "WAVEFORMS"}) {
+    for (const char* name : {"GB ADVENTURE", "SNES FIELD", "VAPOR PLAZA", "GATED DRUMS", "WAVEFORMS"}) {
         CAPTURE(name);
         auto doc = io::load_project(root / "projects" / (std::string(name) + ".phosphor"), 48000, &error);
         INFO(error);

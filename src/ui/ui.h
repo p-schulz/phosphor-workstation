@@ -2,6 +2,7 @@
 
 #include <array>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -13,6 +14,7 @@
 #include "ui/command_line.h"
 #include "ui/input.h"
 #include "ui/key_map.h"
+#include "ui/midi_learn.h"
 #include "ui/page.h"
 #include "ui/side_keys.h"
 
@@ -50,6 +52,11 @@ public:
     void draw_side_keys(gfx::Canvas& screen) const { side_.draw(screen, *this); }
     void side_key(SideKey key);
 
+    // MIDI learn (midi_learn.h): every received control change, from the host.
+    void on_cc(int channel, int cc, int value);
+    const MidiLearn& learn() const { return learn_; }
+    Page* find_page(std::string_view id) const;
+
     // Runs a command line as if typed. Returns false if it produced an error message.
     bool execute(std::string_view text);
     bool go_to_page(std::string_view id);
@@ -81,6 +88,10 @@ public:
     // Shows a view of the current page ("OUT" on Page 3). False if the page has no such view.
     bool show_view(std::string_view view);
 
+    // Page X (M10): the plugin it shows, by uid (0 = follow the current instrument).
+    std::uint32_t plugin_view() const { return plugin_view_; }
+    void set_plugin_view(std::uint32_t uid) { plugin_view_ = uid; }
+
     // Light-pen zones, registered while drawing. Hit-tested against the next frame's pen.
     void add_zone(gfx::Rect rect, ZoneOwner owner, int id) const;
     bool hovered(ZoneOwner owner, int id) const;
@@ -93,8 +104,8 @@ private:
         int id;
     };
 
-    Page* find_page(std::string_view id) const;
     Page* page();
+    std::optional<std::string> learn_command(const Command& cmd);
     void handle_event(const InputEvent& event);
     void handle_command_key(const InputEvent& event);
     void handle_chrome_zone(int id);
@@ -120,6 +131,7 @@ private:
     bool keyjazz_ = false;
     std::array<int, 128> keyjazz_down_{}; // per key label: sounding note + 1 (0 = up)
     std::vector<double> taps_;            // TAP tempo history
+    MidiLearn learn_;
 
     mutable std::vector<Zone> zones_;
     std::vector<Zone> hit_zones_; // zones from the last completed draw
@@ -128,6 +140,7 @@ private:
     float pen_x_ = 0.0f;
     float pen_y_ = 0.0f;
     int hover_index_ = -1;
+    std::uint32_t plugin_view_ = 0;
 };
 
 } // namespace phos::ui

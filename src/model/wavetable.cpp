@@ -154,6 +154,8 @@ const char* kind_name(InstrumentKind k) {
         return "GB";
     case InstrumentKind::Snes:
         return "SNES";
+    case InstrumentKind::Plugin:
+        return "PLUGIN";
     }
     return "SAMPLER";
 }
@@ -235,6 +237,7 @@ Instrument make_instrument(InstrumentKind kind, std::string name) {
         inst.sampler.vel_to_amp = 0.5f;
         break;
     case InstrumentKind::Sampler:
+    case InstrumentKind::Plugin: // the plugin itself is chosen on Page X (M10)
         break;
     }
     return inst;

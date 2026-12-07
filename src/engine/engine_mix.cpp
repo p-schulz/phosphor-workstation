@@ -151,7 +151,64 @@ void Engine::master_chain(float* l, float* r, std::uint32_t frames, double bpm) 
     }
 }
 
-void Engine::render_block(float* out, std::uint32_t frames, std::uint32_t channels, std::uint64_t frame) noexcept {
+void Engine::render_plugins(std::uint64_t start, std::uint32_t frames) noexcept {
+    chunk_plugin_count_ = 0;
+    const auto& song = current_->song;
+    const int sec = seq_.playing() ? seq_.section() : song.current_section;
+    const seq::SeqSection& section = song.sections[static_cast<std::size_t>(sec)];
+    PluginTransport t;
+    t.sample_rate = static_cast<double>(sample_rate_);
+    t.bpm = section.bpm10 / 10.0;
+    t.playing = seq_.playing();
+    t.position_valid = true;
+    t.sig_num = std::max(1, section.sig_num);
+    t.sig_den = std::max(1, section.sig_den);
+    const std::uint32_t tick = seq_.tick_at(song, start, sample_rate_);
+    const std::uint32_t bar = static_cast<std::uint32_t>(model::kPpq * 4 * t.sig_num / t.sig_den);
+    t.ppq = static_cast<double>(tick) / model::kPpq;
+    t.bar_ppq = bar > 0 ? static_cast<double>(tick / bar * bar) / model::kPpq : 0.0;
+
+    const auto& insts = current_->instruments;
+    for (std::size_t i = 0; i < insts.size(); ++i) {
+        PluginInstance* p = insts[i].plugin;
+        bool seen = false; // one instance in two instrument slots still renders once per chunk
+        for (int k = 0; k < chunk_plugin_count_ && p; ++k) {
+            seen = seen || chunk_plugins_[static_cast<std::size_t>(k)] == p;
+        }
+        if (!p || seen) {
+            continue;
+        }
+        float* l = plugin_audio_.data() + static_cast<std::size_t>(chunk_plugin_count_) * 2 * kMaxBlock;
+        float* out[2] = {l, l + kMaxBlock};
+        p->process(nullptr, out, frames, t);
+        chunk_plugins_[static_cast<std::size_t>(chunk_plugin_count_++)] = p;
+    }
+}
+
+void Engine::mix_plugins(std::uint32_t offset, std::uint32_t frames) noexcept {
+    for (int k = 0; k < chunk_plugin_count_; ++k) {
+        const PluginInstance* p = chunk_plugins_[static_cast<std::size_t>(k)];
+        const float* l = plugin_audio_.data() + static_cast<std::size_t>(k) * 2 * kMaxBlock + offset;
+        const float* r = l + kMaxBlock;
+        const auto bus = static_cast<std::size_t>(std::clamp(p->bus, 0, kBusCount - 1));
+        for (std::uint32_t f = 0; f < frames; ++f) {
+            bus_l_[bus][f] += l[f];
+            bus_r_[bus][f] += r[f];
+        }
+    }
+}
+
+void Engine::plugins_notes_off() noexcept {
+    for (const SamplerBlock& b : current_->instruments) {
+        if (b.plugin) {
+            b.plugin->add_event(PluginEvent{0, midi::kControlChange, 123, 0});
+            b.plugin->add_event(PluginEvent{0, midi::kControlChange, 64, 0});
+        }
+    }
+}
+
+void Engine::render_block(float* out, std::uint32_t frames, std::uint32_t channels, std::uint64_t frame,
+                          std::uint32_t chunk_offset) noexcept {
     for (int b = 0; b < kBusCount; ++b) {
         std::fill_n(bus_l_[static_cast<std::size_t>(b)], frames, 0.0f);
         std::fill_n(bus_r_[static_cast<std::size_t>(b)], frames, 0.0f);
@@ -161,6 +218,7 @@ void Engine::render_block(float* out, std::uint32_t frames, std::uint32_t channe
     const int bpm10 = song.sections[static_cast<std::size_t>(sec)].bpm10;
     const double bpm = bpm10 / 10.0;
     voices_.render(bus_l_, bus_r_, frames, current_->instruments, bpm);
+    mix_plugins(chunk_offset, frames);
     loops_.render(current_->loops, std::span<float* const>(bus_l_.data(), kTrackCount),
                   std::span<float* const>(bus_r_.data(), kTrackCount), frame, frames, bpm10,
                   song.vapor > 0 ? vapor_map(song.vapor).loop_speed : 1.0f);

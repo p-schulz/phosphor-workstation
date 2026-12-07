@@ -15,11 +15,18 @@ struct WaterfallView {
     double dy = 1.1;    // canvas px per row, upwards
     double amp = 50.0;  // canvas px for a value of 1
     bool hidden = true; // hidden-line removal (off: wireframe, all rows complete)
+    // Turn about the vertical axis through the centre of the floor, degrees (-180..180). The
+    // floor (wave across, rows into the depth) is treated as a square plate seen through the
+    // oblique projection above; turned, it is scaled down to stay inside the area. 0 draws the
+    // plain oblique view.
+    double turn_deg = 0.0;
 };
 
 // `rows` polylines of `points` values (-1..1); row 0 is the front (bottom left), row rows-1 the back.
-// `ink(row)` picks each row's colour.
+// `ink(row)` picks each row's colour. Row `highlight` (if 0..rows-1) is drawn once more on top,
+// whole, in the playhead ink.
 void waterfall(gfx::Canvas& c, gfx::Rect area, int rows, int points, const WaterfallView& view,
-               const std::function<float(int, int)>& value, const std::function<std::uint8_t(int)>& ink);
+               const std::function<float(int, int)>& value, const std::function<std::uint8_t(int)>& ink,
+               int highlight = -1);
 
 } // namespace phos::ui::wave

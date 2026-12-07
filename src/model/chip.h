@@ -83,8 +83,10 @@ struct BrrSample {
 using BrrRef = std::shared_ptr<const BrrSample>;
 
 // Encodes 16-bit PCM (values -32768..32767) into BRR. Each block tries every shift 0..12 and
-// filter 0..3 against the running decoder state and keeps the smallest squared error. The first
-// block and the loop-start block use filter 0 (fullsnes "BRR Notes"). `loop_start` is snapped
+// filter 0..3 against the running decoder state and keeps the smallest squared error; the first
+// block uses filter 0 (fullsnes "BRR Notes"). From the loop start on, blocks are encoded for both
+// decoder histories (entered from the block before / from the sample end), so the loop start can
+// use the predicting filters and loops without a coarse filter-0 block. `loop_start` is snapped
 // down to a block; the length is padded to whole blocks with silence.
 BrrSample brr_encode(const std::vector<std::int16_t>& pcm, int loop_start, int source_rate);
 // Decodes to 15-bit samples (as the DSP sees them), following the documented filter equations

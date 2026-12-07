@@ -1,0 +1,124 @@
+% PHOSPHOR — the manual (data/ and img/ are generated next to these sources).
+\documentclass[11pt,a4paper,openany]{book}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[a4paper,inner=30mm,outer=25mm,top=28mm,bottom=30mm]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs,longtable,array}
+\usepackage{caption}
+\usepackage[shortlabels]{enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,fit,decorations.markings}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{groupplots}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{img/}}
+\captionsetup{font=small,labelfont=bf,labelsep=colon}
+\numberwithin{equation}{chapter}
+\numberwithin{figure}{chapter}
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+
+% ---- Typography of the machine ---------------------------------------------------------------
+\newcommand{\cmd}[1]{\texttt{#1}}          % a command typed on the command line
+\newcommand{\key}[1]{\textsc{#1}}          % a key of the computer keyboard
+\newcommand{\pg}[1]{Page~\textsf{#1}}      % a page by its id
+\newcommand{\fld}[1]{\textsf{#1}}          % a field as it reads on the screen
+\newcommand{\phos}{\textsc{Phosphor}}
+\newcommand{\dB}{\,\mathrm{dB}}
+\newcommand{\Hz}{\,\mathrm{Hz}}
+\newcommand{\kHz}{\,\mathrm{kHz}}
+\newcommand{\ms}{\,\mathrm{ms}}
+\newcommand{\fs}{f_\mathrm{s}}
+\newcommand{\fc}{f_\mathrm{c}}
+
+% A screenshot: the 512 x 384 canvas, drawn pixel-exact (no interpolation).
+\newcommand{\screen}[3][0.82]{%
+  \begin{figure}[htbp]\centering
+    \fbox{\includegraphics[width=#1\textwidth]{#2}}
+    \caption{#3}\label{fig:#2}
+  \end{figure}}
+
+% ---- Block diagrams (the conventions of Zavalishin's book) ------------------------------------
+\tikzset{
+  >={Stealth[length=2.2mm]},
+  sig/.style={->,thick},
+  block/.style={draw,thick,minimum width=9mm,minimum height=7mm,inner sep=2pt},
+  integ/.style={block,label={[font=\small]center:$\displaystyle\int$}},
+  delay/.style={block,minimum width=8mm},
+  sum/.style={draw,thick,circle,minimum size=5mm,inner sep=0pt,label={[font=\small]center:$+$}},
+  gain/.style={draw,thick,isosceles triangle,isosceles triangle apex angle=60,shape border rotate=0,
+               minimum height=7mm,inner sep=1pt,font=\small},
+  gainl/.style={gain,shape border rotate=180},
+  gaind/.style={gain,shape border rotate=-90},
+  gainu/.style={gain,shape border rotate=90},
+  node/.style={circle,fill,inner sep=1.2pt},
+  lbl/.style={font=\small},
+  minus/.style={font=\scriptsize,inner sep=1pt},
+}
+
+% ---- Plots ----------------------------------------------------------------------------------
+\pgfplotsset{
+  every axis/.append style={font=\small,grid=major,grid style={gray!25},tick style={black},
+    line join=round},
+  phos/.style={width=0.9\textwidth,height=0.42\textwidth},
+  every axis plot/.append style={thick,no markers},
+  freqaxis/.style={xlabel={$f$ / Hz},
+    xtick={20,50,100,200,500,1000,2000,5000,10000,20000},
+    xticklabels={20,50,100,200,500,1k,2k,5k,10k,20k}},
+}
+\pgfplotscreateplotcyclelist{bw}{%
+  {black,solid},{black,dashed},{black,dotted,very thick},{black,dashdotted},{gray,solid},{gray,dashed}}
+\pgfplotsset{cycle list name=bw}
+
+\begin{document}
+
+\frontmatter
+\begin{titlepage}
+  \centering
+  \vspace*{30mm}
+  {\Huge\bfseries \phos\par}
+  \vspace{6mm}
+  {\Large A retro MIDI workstation\par}
+  \vspace{4mm}
+  {\large Its machinery, its mathematics and its workflow\par}
+  \vspace{20mm}
+  \fbox{\includegraphics[width=0.7\textwidth]{page-1}}
+  \vfill
+  {\large Version 0.1\par}
+  \vspace{4mm}
+  {\small The plots are computed by the program's own DSP code,\\
+  the screens are rendered by the program itself in its \textsf{PAPER} theme.\par}
+\end{titlepage}
+
+\tableofcontents
+\input{ch00-preface}
+
+\mainmatter
+\input{ch01-machine}
+\input{ch02-io}
+\input{ch03-voice}
+\input{ch04-svf}
+\input{ch05-oscillators}
+\input{ch06-chips}
+\input{ch07-sequencer}
+\input{ch08-mixer}
+\input{ch09-loops}
+\input{ch10-analyser}
+\input{ch11-learn}
+
+\appendix
+\input{appendix}
+
+\backmatter
+\input{bibliography}
+
+\end{document}

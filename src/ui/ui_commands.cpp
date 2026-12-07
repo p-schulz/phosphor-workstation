@@ -30,6 +30,9 @@ std::optional<std::string> Ui::run_ui_command(const Command& cmd) {
         }
         return std::string{}; // go_to_page already set an error message
     }
+    if (cmd.verb == "LEARN" || cmd.verb == "MAP") {
+        return learn_command(cmd);
+    }
     if (cmd.verb == "FOLLOW") {
         if (!cmd.args.empty() && !cmd.arg_is(0, "ON") && !cmd.arg_is(0, "OFF")) {
             message("FOLLOW [ON|OFF]", true);
@@ -78,6 +81,9 @@ std::optional<std::string> Ui::run_ui_command(const Command& cmd) {
         release_keyjazz_notes(); // then the host silences the engine (and MIDI out, M8)
     }
     if (auto reply = run_song_command(*this, cmd, taps_)) {
+        return reply;
+    }
+    if (auto reply = run_plugin_command(*this, cmd)) {
         return reply;
     }
     if (auto reply = run_mix_command(*this, cmd)) {

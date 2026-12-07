@@ -8,6 +8,10 @@ A retro MIDI workstation with a phosphor CRT interface: page-based, keyboard com
 pen. It renders into a fixed 512 × 384 indexed canvas and upscales through a CRT pass, so it shows correctly
 on a small 4:3 monitor (a e s t h e t i c).
 
+## Manual
+
+[**The PHOSPHOR manual**](docs/manual/phosphor-manual.pdf) (PDF, 59 pages): every page and its workflow, and the mathematics behind the sound: the TPT state-variable filter, PolyBLEP oscillators, the Game Boy and SNES voices (BRR, Gaussian interpolation), effects, the analyser and MIDI learn, with plots computed by PHOSPHOR's own DSP code and screens rendered in the PAPER theme. Rebuild it with `cmake --build --preset mac-debug --target manual` (needs MacTeX / TeX Live).
+
 ## Build
 
 Requirements: CMake ≥ 3.25, Ninja, a C++20 compiler (Apple clang on macOS 13+, MSVC 2022 on Windows, GCC 12+ on Linux), network
@@ -93,9 +97,19 @@ MIDI inputs with channel filters, timing (IMMEDIATE / STABLE), velocity curve, b
 |---|---|
 | ![Page 3 — Keyboard control, GREEN theme](docs/img/phosphor-page-3.jpg) | ![Page 3 — Keyboard control, COLOR theme](docs/img/phosphor-page-3-color.jpg) |
 
+### MIDI learn
+
+Any knob, fader, encoder or button of a MIDI controller can drive a value or a function:
+
+- **A value:** focus it on its page (DOWN arrow into the fields), press `L`, move the controller. Works on Pages 7 (instrument), 5 (synth, drum pads), M (mixer and effects), L (loops, VAPOR) and R (tempo, swing, steps, …). Knobs and faders (ABS) sweep the value's range, logarithmic for times and frequencies; endless encoders step it (REL: 64 ± n, REL2: 1 / 127).
+- **A function:** `LEARN <command>`, e.g. `LEARN PLAY` or `LEARN P7`, then press a button. It runs on every press.
+- **The list:** `MAP` or `P3 MAP` shows every mapping; LEFT / RIGHT switch ABS / REL / REL2, DELETE removes one.
+
+Mappings live in `settings.json`, not in the project, because they belong to the controller. A learned controller only drives its target: it is not passed through to MIDI out or used as mod wheel / sustain.
+
 ### Page 3 — Keyboard control, OUT view
 
-MIDI outputs with clock, MIDI OUT / THRU / offset / latency compensation, and where each of the 16 tracks plays (instrument, MIDI out or both, port, channel, program). `P3 OUT` or PAGE DOWN.
+MIDI outputs with clock, MIDI OUT / THRU / offset / latency compensation, and where each of the 16 tracks plays (instrument, MIDI out or both, port, channel, program). `P3 OUT` or PAGE DOWN. A third view, `P3 MAP`, lists the MIDI learn mappings.
 
 | GREEN | COLOR |
 |---|---|
@@ -175,7 +189,7 @@ A SNES voice: BRR encoding, ADSR / GAIN, pitch modulation, noise, the echo with 
 
 ### Page D — Waveform display
 
-The sound as a 3D waterfall of 128 slices with hidden lines. A wavetable is filled in between its segments the way it plays (the real segments drawn brighter); a sample is cut into 128 time slices, one pitch cycle each (CYCLE) or the slice itself (SPAN). The COLOR theme draws it violet to cyan.
+The sound as a 3D waterfall of 128 slices with hidden lines. A wavetable is filled in between its segments the way it plays (the real segments drawn brighter); a sample is cut into 128 time slices, one pitch cycle each (CYCLE) or the slice itself (SPAN). The TURN bar (or `PD TURN 45`) turns the waterfall about its vertical axis, and while the instrument plays, the slice its newest note is in is traced over the surface. The COLOR theme draws it violet to cyan.
 
 | GREEN | COLOR |
 |---|---|

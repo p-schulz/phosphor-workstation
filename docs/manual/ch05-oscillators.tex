@@ -1,0 +1,216 @@
+\chapter{Oscillators, wavetables and drums}\label{ch:osc}
+
+\section{Why a naive oscillator aliases}
+
+The simplest sawtooth is a phase $\varphi\in[0,1)$ that grows by $\Delta=f_0/\fs$ per sample,
+read as $x = 2\varphi - 1$. Its continuous-time counterpart has the Fourier series
+\begin{equation}\label{eq:saw-series}
+  x(t) = -\frac{2}{\pi}\sum_{h=1}^{\infty} \frac{\sin(2\pi h f_0 t)}{h},
+\end{equation}
+harmonics at every multiple of $f_0$, falling only by $6\dB$ per octave. Sampling cannot represent
+the harmonics above $\fs/2$; they fold back to $|h f_0 - \ell\fs|$, onto frequencies that are not
+harmonics of the note. For a high note the folded components are loud and inharmonic: the metallic
+whistle of cheap digital synthesizers (Figure~\ref{fig:blep-spectrum}, grey). The cause is the jump
+of the sawtooth by $-2$ once per period, which falls between two sampling instants and is sampled
+as an infinitely steep step.
+
+\section{PolyBLEP}
+
+A band-limited step is the ideal step minus a short ``residual'' that is non-zero only near the
+jump. PolyBLEP~\cite{valimaki} approximates that residual by a polynomial over one sample on each
+side of the discontinuity, and subtracts it from the naive waveform. With $\tau$ the distance to
+the jump in units of $\Delta$,
+\begin{equation}\label{eq:polyblep}
+  r(\tau) =
+  \begin{cases}
+    2\tau - \tau^2 - 1, & 0\le \tau < 1 \quad\text{(just after the jump)},\\
+    \tau^2 + 2\tau + 1, & -1 < \tau < 0 \quad\text{(just before it)},\\
+    0 & \text{otherwise,}
+  \end{cases}
+\end{equation}
+and the \phos{} sawtooth is $x = 2\varphi - 1 - r$. The residual (Figure~\ref{fig:polyblep}) is
+the integral of a triangular approximation of the band-limited impulse; it rounds the corner over
+two samples. The cost is two comparisons and a few multiplications per sample.
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.55\textwidth,height=0.34\textwidth,xlabel={$\tau$ (samples from the jump)},ylabel={$r(\tau)$},
+    xmin=-1,xmax=1,ymin=-1.1,ymax=1.1]
+  \addplot table[x=x,y=residual]{data/polyblep.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{The PolyBLEP residual (\ref{eq:polyblep}), from \phos's oscillator.}\label{fig:polyblep}
+\end{figure}
+
+A pulse of width $w$ is the difference of two sawtooths offset by $w$, so it gets two
+corrections: $+r(\varphi)$ at the rising edge and $-r\bigl((\varphi+1-w)\bmod 1\bigr)$ at the
+falling one. The triangle is left uncorrected: it has no jump, its harmonics fall by $12\dB$ per
+octave and its aliasing stays low.
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}
+\begin{axis}[phos,xlabel={$f$ / kHz},ylabel={level / dB},xmin=0,xmax=24000,ymin=-100,ymax=0,
+    xtick={0,4000,8000,12000,16000,20000,24000},xticklabels={0,4,8,12,16,20,24},
+    legend pos=north east,legend style={font=\small}]
+  \addplot[gray,thick] table[x=f,y=naive]{data/blep_spectrum.dat}; \addlegendentry{naive $2\varphi-1$}
+  \addplot[black,thick] table[x=f,y=blep]{data/blep_spectrum.dat}; \addlegendentry{PolyBLEP}
+\end{axis}
+\end{tikzpicture}
+\caption{Spectrum of a sawtooth at $2794\Hz$ (F7), $\fs=48\kHz$. The harmonics are the peaks at
+multiples of $2.8\kHz$; everything between them is aliasing. PolyBLEP lowers it by
+$20$--$30\dB$.}\label{fig:blep-spectrum}
+\end{figure}
+
+\section{The SYNTH instrument}
+
+\pg{5} (Figure~\ref{fig:page-5}) holds the oscillators of a \fld{SYNTH} instrument; its filter and
+envelopes are on \pg{7}.
+
+\screen{page-5}{\pg{5} with the SUPERSAW of the example project WAVEFORMS: one sawtooth in four
+unison voices, spread by 18 cents.}
+
+\paragraph{Oscillators.} \fld{OSC 1} and \fld{OSC 2} choose \fld{SAW}, \fld{PULSE}, \fld{TRI},
+\fld{SINE}, \fld{NOISE} or \fld{OFF}, each with a level. Oscillator 2 is transposed by
+\fld{OSC 2 SEMI} semitones and \fld{OSC 2 CENT} cents, i.e.\ its frequency is
+\begin{equation}
+  f_2 = f_1 \cdot 2^{\,(\mathrm{SEMI}+\mathrm{CENT}/100)/12}.
+\end{equation}
+\fld{SUB} adds a square one octave below, \fld{NOISE} white noise from a 32-bit xorshift
+generator. \fld{PULSE W} sets $w$ for every pulse.
+
+\paragraph{Unison.} \fld{UNISON} $U\in\{1,\ldots,4\}$ copies of the two oscillators play detuned
+by
+\begin{equation}
+  c_u = \Bigl(u - \frac{U-1}{2}\Bigr)\,\mathrm{SPREAD}\ \text{cents},\qquad u = 0,\ldots,U-1,
+\end{equation}
+spread across the stereo field and summed with the gain $1/\sqrt U$, which keeps the loudness of
+uncorrelated copies constant. Their start phases differ, so the attack is not phasey.
+
+\paragraph{LFO.} One LFO per voice with \fld{SINE}, \fld{TRI}, \fld{SQR} or \fld{S\&H} (a new
+random value per cycle). It runs at \fld{LFO RATE HZ} or, with \fld{LFO SYNC} $S>0$, at
+\begin{equation}
+  f_\mathrm{LFO} = \frac{\beta}{60}\cdot\frac{4}{S},
+\end{equation}
+one cycle per $S$ sixteenth notes at tempo $\beta$. Its value $L\in[-1,1]$ modulates the pitch by
+$\mathrm{LFO{>}PITCH}\cdot L$ cents, the cutoff by $\mathrm{LFO{>}CUTOFF}\cdot L$ octaves
+(\ref{eq:cutoff}), the pulse width, and the amplitude by the factor
+$1 - A\,(\tfrac12 - \tfrac12 L)$ (tremolo of depth $A$ = \fld{LFO>AMP}).
+
+\paragraph{Glide.} With \fld{GLIDE MS} $\tau_g>0$ the pitch $m$ (in semitones) slides towards the
+new note $m^*$ as a one-pole lag, updated every 32 samples:
+\begin{equation}
+  m \leftarrow m^* + (m - m^*)\,e^{-32/(\tau_g \fs)} .
+\end{equation}
+Gliding in semitones makes every interval take the same time. With \fld{MONO} \fld{ON} a held voice
+is reused: playing legato glides without restarting the envelopes.
+
+\section{Wavetables}
+
+A \fld{WAVE} instrument plays a \emph{wavetable}: up to 128 \emph{segments}, each one cycle of
+128 points. A note steps through the segments, so the timbre moves over time---a technique of the
+early 1980s, where the waveforms were drawn with a light pen or computed from harmonics.
+
+\subsection{Computing segments from harmonics}
+
+Each segment can be described by the amplitudes $a_1,\ldots,a_{32}$ of its first 32 harmonics.
+\fld{COMPUTE} (or \cmd{COMPUTE}) builds the waveforms by a direct sum of sines:
+\begin{equation}\label{eq:compute}
+  w_s[i] = \sum_{h=1}^{32} a_{s,h}\,\sin\frac{2\pi h i}{128},\qquad i = 0,\ldots,127,
+\end{equation}
+normalised so that the whole table peaks at 1. Three pages edit the $a_{s,h}$:
+
+\begin{itemize}
+  \item \pg{4}, HARMONIC PROFILES (Figure~\ref{fig:page-4}): one harmonic over all segments as bars
+    (its \emph{profile} in time), and the spectrum of the cursor segment; both are drawn with the pen.
+  \item \pg{0}, SPECTRAL DRAWING (Figure~\ref{fig:page-0}): the whole matrix of segments by
+    harmonics, painted with brushes, with a 3D view of the same surface.
+  \item \pg{6}, WAVEFORM DRAWING (Figure~\ref{fig:page-6}): the waveform itself, freehand or by
+    lines, smoothed, copied, or interpolated between two segments.
+\end{itemize}
+
+\screen{page-4}{\pg{4}, HARMONIC PROFILES of the example WAVETBL: harmonic 1 over its 16
+segments, falling slowly (top), and the spectrum of segment 1, a sawtooth-like $1/h$ series
+(bottom).}
+
+\screen{page-0}{\pg{0}, SPECTRAL DRAWING: segments across, harmonics up; the right half shows the
+same data as a surface.}
+
+\screen{page-6}{\pg{6}, WAVEFORM DRAWING: the current segment, the previous one dimmed. The fields
+set how many cycles each segment lasts (\fld{CYCLES}), the loop and the cross-fade.}
+
+\subsection{Playing a wavetable}
+
+Segment $s$ is played for \fld{CYCLES} $C_s$ periods of the note, then the next one follows; a
+loop range repeats while the key is held. With \fld{XFADE} on, the waveform is cross-faded into the
+next segment over those cycles,
+\begin{equation}
+  y = (1-\lambda)\,w_s + \lambda\,w_{s+1},\qquad \lambda = \frac{c + \varphi}{C_s},
+\end{equation}
+with $c$ the cycles already played and $\varphi$ the phase, so the timbre moves smoothly instead of
+in steps.
+
+\subsection{Band limiting}\label{sec:mip}
+
+A segment with 32 harmonics played at $1\kHz$ reaches $32\kHz$, beyond Nyquist. \phos{} therefore
+keeps every segment in seven band-limited versions (mip levels): level $\ell$ keeps harmonics
+$1\ldots H_\ell$ with $H_\ell = 64\cdot2^{-\ell}$ (computed by FFT: zero the bins above $H_\ell$,
+transform back). A note uses the richest level whose top harmonic stays below Nyquist,
+\begin{equation}\label{eq:mip}
+  \ell = \min\bigl\{\ell : H_\ell\, f_0 < \tfrac{\fs}{2}\bigr\}.
+\end{equation}
+Figure~\ref{fig:mip} shows how many harmonics remain across the keyboard. \fld{AUTHENTIC} switches
+this off and plays the raw table with its aliasing, as the hardware of the time did.
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.7\textwidth,height=0.36\textwidth,xlabel={MIDI note},ylabel={harmonics kept},
+    ymode=log,log basis y=2,ytick={1,2,4,8,16,32,64},yticklabels={1,2,4,8,16,32,64},xmin=0,xmax=127,ymin=1,ymax=80]
+  \addplot[const plot] table[x=note,y=harmonics]{data/mip.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{Mip level selection (\ref{eq:mip}) at $\fs=48\kHz$: up to about F\#4 (370 Hz) all 64
+harmonics play; every octave above halves them.}\label{fig:mip}
+\end{figure}
+
+\pg{D}, WAVEFORM DISPLAY (Figure~\ref{fig:page-d}), draws the table as it plays: 128 slices from
+front to back with hidden lines removed, the stored segments brighter than the cross-faded steps
+between them. For samples it shows 128 single cycles (\fld{CYCLE}) or time slices (\fld{SPAN}).
+
+The \fld{TURN} bar below the display turns the whole surface about its vertical axis, from
+$-180^\circ$ to $+180^\circ$ (Figure~\ref{fig:page-d-turn}): \key{Left}/\key{Right} in steps of
+$3^\circ$, with \key{Shift} $30^\circ$, \key{Enter} back to the front, or drag it with the light
+pen; \cmd{PD TURN 45} sets it from the command line. Seen from the side, the evolution of a single
+harmonic shape over the segments becomes a profile; seen from behind, the end of the sound comes to
+the front. While the instrument sounds, the slice its newest note is playing is traced across the
+surface, so the cross-fade can be watched as it travels through the table.
+
+\screen{page-d}{\pg{D}, WAVEFORM DISPLAY of the WAVETBL instrument in format A.}
+
+\screen{page-d-turn}{The same table turned by $35^\circ$ with the \fld{TURN} bar (row 28).}
+
+\section{Drums}
+
+A \fld{DRUM} instrument has 16 pads on the notes C2--D\#3 (Figure~\ref{fig:page-5-drum}). Each pad
+synthesises one hit, without samples:
+\begin{itemize}
+  \item \fld{KICK}: a sine whose pitch falls exponentially onto its base frequency $f_b$,
+    $f(t) = f_b\,\bigl(1 + d\,e^{-t/\tau}\bigr)$ with $\tau=30\ms$, plus a short noise click;
+    \fld{TOM} the same, higher, with less drop $d$ and $\tau=50\ms$.
+  \item \fld{SNARE}: a $180\Hz$ tone plus high-passed noise.
+  \item \fld{HAT}: six detuned square waves at metallic (inharmonic) frequency ratios through a
+    high-pass, the classic analogue hi-hat recipe.
+  \item \fld{CLAP}: band-passed noise in three quick bursts and a tail.
+  \item \fld{CHIP}: 15-bit LFSR noise as on a games console (Chapter~\ref{ch:chips}).
+  \item \fld{SAMPLE}: the pad plays another instrument's sample at its root key.
+\end{itemize}
+\fld{TUNE}, \fld{DECAY}, \fld{TONE}, \fld{LEVEL} and \fld{PAN} shape each pad. Pads in the same
+\fld{CHOKE} group cut each other within $15\ms$: a closed hi-hat silences the open one.
+
+\screen{page-5-drum}{\pg{5} for a \fld{DRUM} instrument: the 16-pad table of GATED DRUMS.}
+
+\section*{Summary}
+A naive sawtooth aliases because its jump is sampled; PolyBLEP (\ref{eq:polyblep}) subtracts a
+two-sample polynomial residual and removes most of it. \fld{SYNTH} combines two such oscillators,
+sub, noise, unison with $1/\sqrt U$ gain, an LFO and an exponential glide. Wavetables are computed
+from harmonics (\ref{eq:compute}) or drawn, step through their segments with an optional
+cross-fade, and play from band-limited mip levels (\ref{eq:mip}). \fld{DRUM} pads are synthesised.

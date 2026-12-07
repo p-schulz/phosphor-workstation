@@ -1,0 +1,87 @@
+\chapter{Control: MIDI learn}\label{ch:learn}
+
+Any knob, fader, encoder or button of a MIDI controller can drive a value or a function of \phos.
+
+\section{Learning}
+
+\begin{enumerate}
+  \item Go to the page with the value and move the field focus onto it (\key{Down} from the command
+    line, then the arrows).
+  \item Press \key{L}. The INFO line asks for a controller: \emph{MIDI LEARN: MOVE A CONTROLLER FOR
+    PAGE 7 CUTOFF HZ}.
+  \item Move the knob. The first control change that arrives is bound; the INFO line confirms it.
+\end{enumerate}
+\key{L} again or \key{Esc} cancels. \cmd{LEARN} on the command line does the same as \key{L}. A
+controller learned again moves to the new target and keeps its mode.
+
+\paragraph{Functions.} \cmd{LEARN <command>} binds a button to a command: \cmd{LEARN PLAY},
+\cmd{LEARN STOP}, \cmd{LEARN P7}, \cmd{LEARN PANIC}, \cmd{LEARN TEMPO 120}. The command runs every time
+the button is pressed, i.e.\ when its value rises to 64 or more; holding it does not repeat it.
+
+\paragraph{What can be learned.} \pg{7} (every instrument parameter), \pg{5} (\fld{SYNTH} fields and
+\fld{DRUM} pads), \pg{M} (volume, pan, mute, solo, sends, effect types and every effect parameter, the
+master and the return levels), \pg{L} (VAPOR and every loop setting) and \pg{R} (section, pattern,
+steps, grid, tempo, signature, swing and the other header fields). A learned value follows its
+context: a knob on \pg{7}'s cutoff changes the cutoff of whichever instrument is current, like a knob
+on a hardware synthesizer. It works on every page, not only the visible one; the INFO line shows the
+field and its new value.
+
+\section{Controller modes}
+
+A controller sends a value $v\in0\ldots127$. How it is read depends on its \emph{mode}:
+\begin{description}
+  \item[\fld{ABS}] (knobs, faders) the value is a position $\upsilon = v/127$ across the field's
+    range.
+  \item[\fld{REL}] (endless encoders, ``binary offset'') each message is a step count $v-64$:
+    65 is one step up, 63 one step down.
+  \item[\fld{REL2}] (encoders, ``two's complement'') $v$ for $v<64$, $v-128$ above: 1 is one step up,
+    127 one step down.
+\end{description}
+A relative step is the field's own step, as with \key{Left}/\key{Right}. An absolute position is
+mapped onto the range $[\ell,h]$ of the field---linearly for levels and counts, geometrically for
+times and frequencies, where a knob should move in equal ratios:
+\begin{equation}\label{eq:learn-map}
+  x_\mathrm{lin} = \ell + (h-\ell)\,\upsilon,\qquad
+  x_\mathrm{log} = \ell\Bigl(\frac{h}{\ell}\Bigr)^{\upsilon},
+\end{equation}
+snapped to the field's step; a choice of $n$ options takes option $\mathrm{round}\bigl(\upsilon(n-1)\bigr)$.
+Figure~\ref{fig:learn} shows both for a cutoff and a level.
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1,horizontal sep=20mm},width=0.46\textwidth,height=0.36\textwidth,
+    xlabel={controller value $v$},xmin=0,xmax=127,xtick={0,32,64,96,127}]
+  \nextgroupplot[ylabel={\fld{CUTOFF HZ}},ymode=log,log basis y=10,ymin=15,ymax=25000,
+      ytick={20,100,1000,10000},yticklabels={20,100,1k,10k}]
+    \addplot table[x=cc,y=cutoff]{data/learn.dat};
+  \nextgroupplot[ylabel={\fld{VOLUME DB}},ymin=-62,ymax=14]
+    \addplot table[x=cc,y=volume]{data/learn.dat};
+\end{groupplot}
+\end{tikzpicture}
+\caption{An \fld{ABS} controller on a geometric range (cutoff, $20\Hz$--$20\kHz$) and a linear one
+(level, $-60\ldots+12\dB$), (\ref{eq:learn-map}).}\label{fig:learn}
+\end{figure}
+
+\section{The map}
+
+\cmd{MAP} (or \cmd{P3 MAP}) shows every mapping (Figure~\ref{fig:page-3-map}): controller and
+channel, mode, and target. \key{Left}/\key{Right} or the pen switch the mode, \key{Delete} removes a
+mapping. On the command line: \cmd{MAP 2 REL}, \cmd{MAP CLEAR 3}, \cmd{MAP CLEAR ALL}. Up to 48
+mappings are kept in \texttt{settings.json}, not in the project, because they belong to the
+controller rather than to a song.
+
+\screen{page-3-map}{\pg{3}, MAP view: a knob on instrument volume, an encoder on track~1's fader, and
+two buttons for \cmd{PLAY} and \cmd{STOP}.}
+
+\section{What happens to a learned controller}
+
+The engine keeps the list of learned controllers in its snapshot. A control change that matches one
+is \emph{consumed}: it is not passed through to MIDI out, not used as mod wheel or sustain pedal, not
+recorded---it only travels to the UI, which applies it to its target. Every change made this way is
+an ordinary edit: it can be undone, and a whole knob movement is one step of the undo history.
+
+\section*{Summary}
+Focus a value, press \key{L}, move a controller; or \cmd{LEARN <command>} and press a button.
+\fld{ABS} maps positions onto the range linearly or geometrically (\ref{eq:learn-map}); \fld{REL} and
+\fld{REL2} step like the arrow keys. Mappings are global settings, listed and edited in the MAP view,
+and the engine leaves learned controllers to the UI alone.

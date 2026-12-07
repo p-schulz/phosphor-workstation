@@ -35,7 +35,8 @@ TEST_CASE("wav float32 round trip is exact", "[wav]") {
 
 TEST_CASE("wav 16 and 24 bit round trips stay within one step", "[wav]") {
     const auto b = ramp();
-    for (const auto [fmt, step] : {std::pair{io::WavFormat::Pcm16, 1.0 / 32767.0}, std::pair{io::WavFormat::Pcm24, 1.0 / 8388607.0}}) {
+    for (const auto& [fmt, step] :
+         {std::pair{io::WavFormat::Pcm16, 1.0 / 32767.0}, std::pair{io::WavFormat::Pcm24, 1.0 / 8388607.0}}) {
         const auto back = io::parse_wav(io::encode_wav(b, fmt), nullptr);
         REQUIRE(back);
         REQUIRE(back->samples.size() == b.samples.size());

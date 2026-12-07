@@ -233,7 +233,7 @@ void MidiOutView::draw(gfx::Canvas& c, const Ui& ui, bool fields) const {
                         "INT = INSTRUMENT, EXT = MIDI OUT.  FIRST = FIRST OPEN OUTPUT.  PROG AT PATTERN START",
                         gfx::kInkDim);
     widgets::small_text(c, ui, px(2), py(27) + 2,
-                        "LEFT/RIGHT CHANGE, SHIFT+LEFT/RIGHT COLUMN, PAGE UP/DOWN: INPUTS.  PANIC: MOD+ESC",
+                        "LEFT/RIGHT CHANGE, SHIFT+LEFT/RIGHT COLUMN, PAGE UP/DOWN: VIEWS.  PANIC: MOD+ESC",
                         gfx::kInkDim);
 }
 

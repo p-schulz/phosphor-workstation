@@ -1,6 +1,7 @@
 // Loop side of the windowed app (M7): Page L slot state, STRETCH caches on a worker, loop launch /
 // stop, LOOP <n> LOAD through the import pipeline, and RESAMPLE through the offline engine.
 
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>

@@ -1,6 +1,7 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <filesystem>
 #include <memory>
@@ -419,6 +420,45 @@ TEST_CASE("GB notes end after key-off, also with looping macros", "[chip][gb]") 
     e->send(engine::EngineCommand::midi_message(0x80, 64, 0, 0));
     render(*e, 4800);
     CHECK(e->read_meters().voices == 0);
+}
+
+TEST_CASE("GB notes end without a click; a STRICT note takes the channel over", "[chip][gb]") {
+    // After key-off the DMG high-pass leaves a decaying offset (Pan Docs "Audio Details"). The voice
+    // must play it out: ending while it is still large cut it off with a click.
+    for (const auto ch : {model::GbChannel::Pulse, model::GbChannel::Wave}) {
+        auto e = engine_with(gb(ch));
+        e->send(engine::EngineCommand::midi_message(0x90, 64, 100, 0));
+        auto out = render(*e, kRate / 4);
+        e->send(engine::EngineCommand::midi_message(0x80, 64, 0, 0));
+        const auto tail = render(*e, kRate / 4);
+        CHECK(e->read_meters().voices == 0);
+        float peak = 0.0f;
+        for (const float x : out) {
+            peak = std::max(peak, std::fabs(x));
+        }
+        std::size_t last = 0;
+        for (std::size_t i = 0; i < tail.size(); ++i) {
+            last = tail[i] != 0.0f ? i : last;
+        }
+        REQUIRE(last > 0);
+        CHECK(std::fabs(tail[last]) < peak * 1e-3f); // the final sample before silence: below -60 dB
+    }
+    // STRICT: one wave channel. The second note continues the channel's output stage, so the
+    // capacitor stays charged and the output stays centred (a fresh voice restarts at full offset).
+    auto e = engine_with(gb(model::GbChannel::Wave), true);
+    e->send(engine::EngineCommand::midi_message(0x90, 64, 100, 0));
+    render(*e, kRate / 4);
+    e->send(engine::EngineCommand::midi_message(0x90, 67, 100, 0));
+    const auto after = render(*e, kRate / 200); // 5 ms
+    CHECK(e->read_meters().voices == 1);
+    double mean = 0.0;
+    float peak = 0.0f;
+    for (std::size_t i = 0; i < after.size(); i += 2) {
+        mean += after[i];
+        peak = std::max(peak, std::fabs(after[i]));
+    }
+    mean /= static_cast<double>(after.size() / 2);
+    CHECK(std::fabs(mean) < 0.1 * peak);
 }
 
 TEST_CASE("PANIC silences every voice and forgets held notes and the pedal", "[engine]") {

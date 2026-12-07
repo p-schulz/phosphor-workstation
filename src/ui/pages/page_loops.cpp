@@ -9,6 +9,7 @@
 
 #include "core/text.h"
 #include "ui/layout.h"
+#include "ui/midi_learn.h"
 #include "ui/pages/pages.h"
 #include "ui/ui.h"
 #include "ui/widgets.h"
@@ -400,6 +401,161 @@ private:
             case kFrom:
                 from_ = (from_ + model::kInstruments + dir) % model::kInstruments;
                 return; // chosen; ENTER takes the sample
+            default:
+                return;
+            }
+        }
+        ws.set_song(s, label, now);
+    }
+
+    // MIDI learn. Address: {area, slot, table column, detail field}; NAME, FROM and CLEAR are actions.
+    std::optional<LearnTarget> learn_target(const Ui&) const override {
+        const std::string name = learn_name(area_, row_, col_, det_);
+        if (name.empty()) {
+            return std::nullopt;
+        }
+        return LearnTarget{name, {area_, row_, col_, det_}};
+    }
+
+    std::optional<std::string> learn_apply(Ui& ui, const LearnTarget& t, const ControlValue& v) override {
+        if (t.at[0] < kTable || t.at[0] > kVapor || t.at[1] < 0 || t.at[1] >= model::kLoopSlots ||
+            learn_name(t.at[0], t.at[1], t.at[2], t.at[3]).empty()) {
+            return std::nullopt;
+        }
+        const std::array<int, 4> saved = {area_, row_, col_, det_};
+        area_ = t.at[0];
+        row_ = t.at[1];
+        col_ = t.at[2];
+        det_ = t.at[3];
+        if (v.relative) {
+            for (int k = 0; k < std::abs(v.steps); ++k) {
+                change(ui, v.steps > 0 ? 1 : -1, false);
+            }
+        } else {
+            set_unit(ui, v.unit);
+        }
+        area_ = saved[0];
+        row_ = saved[1];
+        col_ = saved[2];
+        det_ = saved[3];
+        return t.name + " " + learn_value(ui.app().workspace().doc().song, t);
+    }
+
+    static std::string learn_name(int area, int row, int col, int det) {
+        static constexpr std::array<const char*, kTableCols> kCols = {"", "BARS", "SYNC", "QUANT", "TRACK"};
+        static constexpr std::array<const char*, kDetailFields> kDets = {"GAIN",   "LP",    "REV", "SCREW", "SHIFT",
+                                                                         "SLICES", "BEATS", "",    ""};
+        if (area == kVapor) {
+            return "VAPOR";
+        }
+        const char* n = area == kTable ? (col >= 0 && col < kTableCols ? kCols[static_cast<std::size_t>(col)] : "")
+                                       : (det >= 0 && det < kDetailFields ? kDets[static_cast<std::size_t>(det)] : "");
+        return *n ? "LOOP " + std::to_string(row + 1) + " " + n : std::string{};
+    }
+
+    static std::string learn_value(const model::Song& s, const LearnTarget& t) {
+        if (t.at[0] == kVapor) {
+            return std::to_string(s.vapor);
+        }
+        const model::LoopSlot& l = s.loops[static_cast<std::size_t>(t.at[1])];
+        char buf[24];
+        if (t.at[0] == kTable) {
+            switch (t.at[2]) {
+            case kBars:
+                return std::to_string(l.bars);
+            case kTrack:
+                return std::string(1, model::track_label(l.track));
+            default:
+                return {};
+            }
+        }
+        switch (t.at[3]) {
+        case kGain:
+            std::snprintf(buf, sizeof buf, "%.1f DB", static_cast<double>(l.gain_db));
+            return buf;
+        case kLp:
+            std::snprintf(buf, sizeof buf, "%.0f HZ", static_cast<double>(l.lp_hz));
+            return buf;
+        case kRev:
+            return l.reverse ? "ON" : "OFF";
+        case kScrew:
+            std::snprintf(buf, sizeof buf, "%.2f", static_cast<double>(l.screw));
+            return buf;
+        case kShift:
+            std::snprintf(buf, sizeof buf, "%+.0f", static_cast<double>(l.shift));
+            return buf;
+        case kSlices:
+            return std::to_string(l.slices);
+        case kBeats:
+            return std::to_string(l.beats_per_bar);
+        default:
+            return {};
+        }
+    }
+
+    // An absolute controller position (0..1) on the focused field's range.
+    void set_unit(Ui& ui, float unit) {
+        model::Workspace& ws = ui.app().workspace();
+        model::Song s = ws.doc().song;
+        const double now = ui.app().time_s();
+        if (area_ == kVapor) {
+            s.vapor = unit_index(unit, model::kVaporMax + 1);
+            ws.set_song(s, "VAPOR", now);
+            return;
+        }
+        model::LoopSlot& l = s.loops[static_cast<std::size_t>(row_)];
+        const char* label = "LOOP";
+        if (area_ == kTable) {
+            switch (col_) {
+            case kBars:
+                l.bars = unit_index(unit, 64) + 1;
+                label = "LOOP BARS";
+                break;
+            case kSync:
+                l.sync = static_cast<model::LoopSync>(unit_index(unit, 3));
+                label = "LOOP SYNC";
+                break;
+            case kQuant:
+                l.quantize = static_cast<model::LaunchQuantize>(unit_index(unit, 3));
+                label = "LOOP QUANT";
+                break;
+            case kTrack:
+                l.track = unit_index(unit, model::kTracks);
+                label = "LOOP TRACK";
+                break;
+            default:
+                return;
+            }
+        } else {
+            switch (det_) {
+            case kGain:
+                l.gain_db = unit_value(unit, -60.0f, 12.0f, false, 0.5f);
+                label = "LOOP GAIN";
+                break;
+            case kLp:
+                l.lp_hz = std::round(unit_value(unit, 200.0f, 20000.0f, true));
+                label = "LOOP LP";
+                break;
+            case kRev:
+                l.reverse = unit >= 0.5f;
+                label = "LOOP REVERSE";
+                break;
+            case kScrew:
+                l.screw = unit_value(unit, 0.5f, 1.0f, false, 0.01f);
+                label = "LOOP SCREW";
+                break;
+            case kShift:
+                l.shift = unit_value(unit, -24.0f, 24.0f, false, 1.0f);
+                label = "LOOP SHIFT";
+                break;
+            case kSlices:
+                l.slices = unit_index(unit, 63) + 2;
+                label = "LOOP SLICES";
+                break;
+            case kBeats:
+                l.beats_per_bar = unit_index(unit, 16) + 1;
+                label = "LOOP BEATS";
+                break;
             default:
                 return;
             }

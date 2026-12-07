@@ -6,7 +6,8 @@
 
 namespace phos::platform {
 
-// AudioBackend on miniaudio: CoreAudio on macOS, WASAPI (shared or exclusive) on Windows.
+// AudioBackend on miniaudio: CoreAudio on macOS, WASAPI (shared or exclusive) on Windows,
+// PulseAudio / PipeWire (pipewire-pulse) or ALSA on Linux.
 // Float32 stereo output, low-latency profile, the backend's native callback size (no extra
 // fixed-size buffering inside miniaudio).
 class MiniaudioBackend final : public engine::AudioBackend {

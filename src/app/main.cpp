@@ -20,6 +20,15 @@ int main(int argc, char** argv) {
         std::printf("%s %s\n", phos::product_name().data(), phos::version_string().data());
         return 0;
     }
+    if (!options->scan_plugin.empty()) {
+        return scan_plugin_child(*options);
+    }
+    if (!options->probe_plugin.empty()) {
+        return probe_plugin(*options);
+    }
+    if (options->scan_plugins) {
+        return scan_plugins(*options);
+    }
     if (!options->render_audio.empty()) {
         return render_audio(*options);
     }

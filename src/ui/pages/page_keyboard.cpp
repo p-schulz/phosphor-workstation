@@ -9,6 +9,7 @@
 #include "core/text.h"
 #include "gfx/palette.h"
 #include "ui/layout.h"
+#include "ui/pages/midi_map_view.h"
 #include "ui/pages/midi_out_view.h"
 #include "ui/pages/pages.h"
 #include "ui/ui.h"
@@ -33,7 +34,7 @@ enum Field : int {
     kFieldCount
 };
 constexpr int zone_of(int field, int option = 0) { return field * 16 + option; }
-constexpr int kZoneView = 2000; // + 0 inputs, + 1 outputs
+constexpr int kZoneView = 2000; // + 0 inputs, + 1 outputs, + 2 learn map
 
 constexpr std::array<std::string_view, 2> kOffOn = {"OFF", "ON"};
 constexpr std::array<std::string_view, 2> kTimings = {"IMMEDIATE", "STABLE"};
@@ -64,8 +65,8 @@ public:
     bool has_fields() const override { return true; }
 
     bool show(std::string_view view) override {
-        if (view == "IN" || view == "OUT") {
-            view_ = view == "OUT" ? 1 : 0;
+        if (view == "IN" || view == "OUT" || view == "MAP") {
+            view_ = view == "MAP" ? 2 : view == "OUT" ? 1 : 0;
             return true;
         }
         return false;
@@ -73,11 +74,14 @@ public:
 
     bool on_key(const InputEvent& ev, Ui& ui) override {
         if (ev.type == InputEvent::Type::Key && (ev.key == Key::PageUp || ev.key == Key::PageDown)) {
-            view_ = 1 - view_; // inputs <-> outputs
+            view_ = (view_ + (ev.key == Key::PageDown ? 1 : 2)) % 3; // inputs, outputs, learn map
             return true;
         }
         if (view_ == 1) {
             return out_.on_key(ev, ui);
+        }
+        if (view_ == 2) {
+            return map_.on_key(ev, ui);
         }
         if (ev.type == InputEvent::Type::Text) {
             if (ev.ch == '+' || ev.ch == '=' || ev.ch == '-' || ev.ch == '_') {
@@ -113,8 +117,12 @@ public:
     }
 
     void on_zone(int zone, int wheel, Ui& ui) override {
-        if (zone == kZoneView || zone == kZoneView + 1) {
+        if (zone >= kZoneView && zone <= kZoneView + 2) {
             view_ = zone - kZoneView;
+            return;
+        }
+        if (zone >= MidiMapView::kZoneBase) {
+            map_.on_zone(zone, wheel, ui);
             return;
         }
         if (zone >= MidiOutView::kZoneBase) {
@@ -136,15 +144,21 @@ public:
 
     void draw(gfx::Canvas& c, const Ui& ui) const override {
         const bool fields = ui.focus() == Focus::Fields;
-        constexpr std::array<std::string_view, 2> kViews = {"IN", "OUT"};
+        constexpr std::array<std::string_view, 3> kViews = {"IN", "OUT", "MAP"};
+        constexpr int kViewCol = 53;
         if (view_ == 1) {
             out_.draw(c, ui, fields);
-            widgets::option_group(c, ui, 57, 3, kViews, 1, false, kZoneView);
+            widgets::option_group(c, ui, kViewCol, 3, kViews, 1, false, kZoneView);
+            return;
+        }
+        if (view_ == 2) {
+            map_.draw(c, ui, fields);
+            widgets::option_group(c, ui, kViewCol, 3, kViews, 2, false, kZoneView);
             return;
         }
         auto focused = [&](int f) { return fields && focus_ == f; };
         draw_ports(c, ui, focused);
-        widgets::option_group(c, ui, 57, 3, kViews, 0, false, kZoneView);
+        widgets::option_group(c, ui, kViewCol, 3, kViews, 0, false, kZoneView);
         draw_input(c, ui, focused);
         draw_latency(c, ui, focused);
     }
@@ -372,6 +386,7 @@ private:
     int focus_ = kTiming;
     int view_ = 0; // 0 inputs, 1 outputs (M8)
     MidiOutView out_;
+    MidiMapView map_;
 };
 
 } // namespace

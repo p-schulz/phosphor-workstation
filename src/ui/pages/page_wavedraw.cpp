@@ -1,6 +1,7 @@
 // Page 6 — WAVEFORM DRAWING: draw one wavetable segment with the light pen (freehand; LINE joins two
 // clicks), SMOOTH, COPY to another segment, INTERPOLATE between two segments (PLAN.md §7.3).
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdio>

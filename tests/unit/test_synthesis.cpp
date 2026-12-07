@@ -1,6 +1,7 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <complex>
 #include <filesystem>
@@ -123,7 +124,7 @@ TEST_CASE("wave tables are band-limited per mip level", "[wavetable]") {
     model::WavetableData d;
     d.segments.resize(1);
     for (int h = 1; h <= 32; ++h) {
-        d.segments[0].harmonics[static_cast<std::size_t>(h - 1)] = 1.0f / h;
+        d.segments[0].harmonics[static_cast<std::size_t>(h - 1)] = 1.0f / static_cast<float>(h);
     }
     d = model::wavetable::compute(d, false);
     const auto t = engine::build_tables(d);
@@ -291,7 +292,7 @@ TEST_CASE("projects keep every instrument kind; version 1 files migrate", "[proj
 
     std::string v1 = R"({"schemaVersion": 1, "instruments": [{"name": "OLD"}], "song": {}})";
     REQUIRE(io::migrate_project(v1, &error));
-    CHECK(v1.find("\"schemaVersion\": 5") != std::string::npos); // v1 -> ... -> v5
+    CHECK(v1.find("\"schemaVersion\": " + std::to_string(io::kProjectSchemaVersion)) != std::string::npos); // v1 -> ... -> latest
     CHECK(v1.find("\"kind\": \"SAMPLER\"") != std::string::npos);
 }
 
@@ -303,4 +304,28 @@ TEST_CASE("incremental table builds equal full builds", "[wavetable]") {
     const auto full_b = engine::build_tables(b);
     CHECK(incremental->data == full_b->data);
     CHECK(incremental->cycles == full_b->cycles);
+}
+
+TEST_CASE("wavetable voice reports its place in the pass for Page D's playhead", "[wavetable][engine]") {
+    // Two segments of 20 cycles each at 440 Hz; the position is cycles played / 40 (as Page D slices it).
+    auto inst = single_harmonic_table({1, 2}, 20);
+    auto e = engine_with(inst);
+    e->watch_position(0);
+    render(*e, 256);
+    CHECK(e->read_position(0) == -1.0f); // silent
+    e->send(engine::EngineCommand::midi_message(0x90, 69, 127, 0));
+    render(*e, 1024);
+    CHECK(e->read_position(0) == Approx(1024.0 * 440.0 / kRate / 40.0).margin(0.002));
+    CHECK(e->read_position(1) == -1.0f); // published for slot 0 only
+    render(*e, 30 * kRate / 440);        // into the last segment: no loop, held at its start
+    CHECK(e->read_position(0) == Approx(0.5f));
+
+    // Looping both segments: the position wraps to the start of the pass.
+    inst.wave.loop_length = 2;
+    e = engine_with(inst);
+    e->watch_position(0);
+    e->send(engine::EngineCommand::midi_message(0x90, 69, 127, 0));
+    const std::size_t frames = 2560 * 20; // 469.3 cycles: 11 passes and 29.3 cycles
+    render(*e, frames);
+    CHECK(e->read_position(0) == Approx(std::fmod(frames * 440.0 / kRate, 40.0) / 40.0).margin(0.002));
 }

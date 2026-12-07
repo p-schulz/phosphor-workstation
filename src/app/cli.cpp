@@ -13,7 +13,7 @@ const char* cli_usage() {
            "  --exec \"<command>\"               run a command after start (repeatable, one per frame)\n"
            "  --config-dir <dir>               use <dir> instead of the per-user settings folder\n"
            "  --size <w>x<h>                   initial window size (default 1024x768)\n"
-           "  --list-devices                   list audio output devices\n"
+           "  --list-devices                   list audio outputs and MIDI ports\n"
            "  --analyze <file.wav>             peak, RMS, DC offset, spectral centroid\n"
            "  --render-test <file.wav> [--seconds <s>]\n"
            "                                   render the engine test sequence offline\n"
@@ -23,6 +23,13 @@ const char* cli_usage() {
            "  --midi-loopback [--seconds <s>]  MIDI out -> in timing through a virtual port (macOS)\n"
            "  --render-audio <project> --out <file.wav> [--stems] [--float] [--rate <hz>]\n"
            "                                   render the song offline (24-bit, or 32-bit float)\n"
+           "  --scan-plugins [--rescan]        scan the VST3 folders (and PHOSPHOR_VST3_PATH), each module in\n"
+           "                                   a child process; writes plugins.json in the settings folder\n"
+           "                                   (--rescan: also modules blocked by an earlier crash)\n"
+           "  --probe-plugin <name> [--seconds <s>]\n"
+           "                                   play C4 into a scanned plugin in real time (after <s>\n"
+           "                                   of warm-up, default 2) and report level, CPU and\n"
+           "                                   audio-thread allocations\n"
            "  --version, --help\n";
 }
 
@@ -127,6 +134,16 @@ std::optional<CliOptions> parse_cli(int argc, char** argv, std::string* error) {
             o.placement = "IMMEDIATE";
         } else if (a == "--list-devices") {
             o.list_devices = true;
+        } else if (a == "--scan-plugin") {
+            ok = value(o.scan_plugin);
+        } else if (a == "--format") {
+            ok = value(o.format);
+        } else if (a == "--scan-plugins") {
+            o.scan_plugins = true;
+        } else if (a == "--probe-plugin") {
+            ok = value(o.probe_plugin);
+        } else if (a == "--rescan") {
+            o.rescan = true;
         } else if (a == "--latency-report") {
             o.latency_report = true;
         } else {

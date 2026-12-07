@@ -35,9 +35,13 @@ target_include_directories(miniaudio SYSTEM PUBLIC ${miniaudio_SOURCE_DIR})
 # by sample import in phosphor_core; device I/O by phosphor_platform.
 target_compile_definitions(miniaudio PUBLIC MA_NO_ENCODING MA_NO_GENERATION MA_NO_RESOURCE_MANAGER
                                             MA_NO_NODE_GRAPH MA_NO_ENGINE)
+find_package(Threads REQUIRED)
 if(APPLE)
     target_link_libraries(miniaudio PUBLIC "-framework CoreAudio" "-framework AudioToolbox"
                                            "-framework CoreFoundation")
+elseif(UNIX)
+    # Linux: ALSA / PulseAudio / JACK are loaded at run time with dlopen.
+    target_link_libraries(miniaudio PUBLIC Threads::Threads ${CMAKE_DL_LIBS} m)
 endif()
 
 # r8brain-free-src — MIT (built-in Ooura FFT: permissive, see THIRD_PARTY_LICENSES.md). High-quality
@@ -104,6 +108,47 @@ if(PHOS_BUILD_APP)
     # glad — generated once with glad2 2.0.8 (gl:core=3.3, no extensions), vendored.
     add_library(glad STATIC ${CMAKE_SOURCE_DIR}/thirdparty/glad/src/gl.c)
     target_include_directories(glad SYSTEM PUBLIC ${CMAKE_SOURCE_DIR}/thirdparty/glad/include)
+endif()
+
+# VST3 SDK 3.8.1 — MIT (since 3.8), for hosting external plugins (M10, ADR 0002). Only the two
+# submodules hosting needs (pluginterfaces, public.sdk); no VSTGUI, no base. The SDK's own CMakeLists
+# is skipped (SOURCE_SUBDIR points at a directory that does not exist); the hosting sources are built
+# here. PHOS_VST3_POSIX_LOADER builds the Linux module loader on any host (the GCC check builds).
+if(PHOS_PLUGINS)
+    FetchContent_Declare(vst3sdk
+        GIT_REPOSITORY https://github.com/steinbergmedia/vst3sdk.git
+        GIT_TAG v3.8.1_build_84
+        GIT_SHALLOW TRUE
+        GIT_SUBMODULES pluginterfaces public.sdk
+        SOURCE_SUBDIR phos-none)
+    FetchContent_MakeAvailable(vst3sdk)
+    set(PHOS_VST3 ${vst3sdk_SOURCE_DIR})
+    add_library(vst3_hosting STATIC
+        ${PHOS_VST3}/pluginterfaces/base/funknown.cpp
+        ${PHOS_VST3}/pluginterfaces/base/coreiids.cpp
+        ${PHOS_VST3}/public.sdk/source/vst/vstinitiids.cpp
+        ${PHOS_VST3}/public.sdk/source/vst/hosting/module.cpp
+        ${PHOS_VST3}/public.sdk/source/vst/hosting/hostclasses.cpp
+        ${PHOS_VST3}/public.sdk/source/vst/hosting/pluginterfacesupport.cpp
+        ${PHOS_VST3}/public.sdk/source/vst/hosting/eventlist.cpp
+        ${PHOS_VST3}/public.sdk/source/vst/hosting/connectionproxy.cpp
+        ${PHOS_VST3}/public.sdk/source/common/memorystream.cpp
+        ${PHOS_VST3}/public.sdk/source/common/commonstringconvert.cpp
+        ${PHOS_VST3}/public.sdk/source/vst/utility/stringconvert.cpp)
+    if(APPLE AND NOT PHOS_VST3_POSIX_LOADER)
+        target_sources(vst3_hosting PRIVATE ${PHOS_VST3}/public.sdk/source/vst/hosting/module_mac.mm)
+        set_source_files_properties(${PHOS_VST3}/public.sdk/source/vst/hosting/module_mac.mm
+                                    PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+        target_link_libraries(vst3_hosting PUBLIC "-framework Cocoa")
+    elseif(WIN32 AND NOT PHOS_VST3_POSIX_LOADER)
+        target_sources(vst3_hosting PRIVATE ${PHOS_VST3}/public.sdk/source/vst/hosting/module_win32.cpp)
+    else()
+        target_sources(vst3_hosting PRIVATE ${PHOS_VST3}/public.sdk/source/vst/hosting/module_linux.cpp)
+        target_link_libraries(vst3_hosting PUBLIC ${CMAKE_DL_LIBS})
+    endif()
+    target_include_directories(vst3_hosting SYSTEM PUBLIC ${PHOS_VST3})
+    target_compile_definitions(vst3_hosting PUBLIC RELEASE=1)
+    set_target_properties(vst3_hosting PROPERTIES CXX_STANDARD 20)
 endif()
 
 if(PHOS_BUILD_TESTS)

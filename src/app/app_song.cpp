@@ -38,6 +38,16 @@ std::filesystem::path App::autosave_bundle() const {
     return project_.bundle.empty() ? config_dir_ / "untitled.phosphor" : project_.bundle;
 }
 
+bool App::save_document(const std::filesystem::path& bundle, std::string* error, const char* json_name) {
+    if (workspace_.doc().plugins.empty()) {
+        return io::save_project(bundle, workspace_.doc(), error, json_name);
+    }
+    model::Document doc = workspace_.doc();
+    model::prune_plugins(doc); // references an effect type or instrument change left behind
+    builder_.capture_plugin_states(doc.plugins);
+    return io::save_project(bundle, doc, error, json_name);
+}
+
 void App::init_song() {
     std::error_code ec;
     const auto untitled = config_dir_ / "untitled.phosphor" / io::kAutosaveFile;
@@ -102,10 +112,10 @@ void App::update_song() {
     status_.project = project_.name + (project_.modified ? "*" : "");
     if (time_s_ >= next_autosave_s_) {
         next_autosave_s_ = time_s_ + kAutosaveIntervalS;
-        if (workspace_.revision() != autosaved_revision_ && project_.modified) {
+        if (workspace_.edits() != autosaved_revision_ && project_.modified) {
             std::string error;
-            if (io::save_project(autosave_bundle(), workspace_.doc(), &error, io::kAutosaveFile)) {
-                autosaved_revision_ = workspace_.revision();
+            if (save_document(autosave_bundle(), &error, io::kAutosaveFile)) {
+                autosaved_revision_ = workspace_.edits();
                 std::fprintf(stdout, "autosave: %s\n", (autosave_bundle() / io::kAutosaveFile).string().c_str());
             } else {
                 ui_->message("AUTOSAVE FAILED: " + to_upper(error), true);
@@ -169,7 +179,7 @@ void App::open_document(model::Document doc, const std::filesystem::path& bundle
     project_.bundle = bundle;
     project_.name = to_upper(name);
     project_.modified = false;
-    autosaved_revision_ = workspace_.revision();
+    autosaved_revision_ = workspace_.edits();
     sent_master_db_ = 1e9f; // resend
 }
 
@@ -216,7 +226,7 @@ std::optional<std::string> App::song_command(const ui::Command& cmd) {
             return std::string("ERROR: SAVE <NAME>");
         }
         std::string error;
-        if (!io::save_project(bundle, workspace_.doc(), &error)) {
+        if (!save_document(bundle, &error)) {
             return "ERROR: SAVE FAILED: " + to_upper(error);
         }
         if (project_.bundle.empty()) { // the untitled autosave is no longer needed
@@ -227,7 +237,7 @@ std::optional<std::string> App::song_command(const ui::Command& cmd) {
         project_.bundle = bundle;
         project_.name = to_upper(bundle.stem().string());
         workspace_.mark_saved();
-        autosaved_revision_ = workspace_.revision();
+        autosaved_revision_ = workspace_.edits();
         std::fprintf(stdout, "save: %s\n", bundle.string().c_str());
         return "SAVED " + project_.name;
     }

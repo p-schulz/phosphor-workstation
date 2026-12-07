@@ -29,7 +29,7 @@ namespace {
 constexpr std::array<const char*, 3> kInterp = {"DROP", "LINEAR", "HERMITE"};
 constexpr std::array<const char*, 3> kLoop = {"OFF", "FORWARD", "PINGPONG"};
 constexpr std::array<const char*, 4> kFilter = {"OFF", "LOWPASS", "HIGHPASS", "BANDPASS"};
-constexpr std::array<const char*, 6> kKind = {"SAMPLER", "WAVE", "SYNTH", "DRUM", "GB", "SNES"};
+constexpr std::array<const char*, 7> kKind = {"SAMPLER", "WAVE", "SYNTH", "DRUM", "GB", "SNES", "PLUGIN"};
 constexpr std::array<const char*, 3> kGbChannel = {"PULSE", "WAVE", "NOISE"};
 constexpr std::array<const char*, 5> kGain = {"DIRECT", "LINDEC", "EXPDEC", "LININC", "BENTINC"};
 
@@ -213,6 +213,9 @@ json instrument_json(const model::Instrument& inst, int i, const std::string& au
         {"velToCutoff", p.vel_to_cutoff},
     };
     o["kind"] = kKind[static_cast<std::size_t>(inst.kind)];
+    if (inst.kind == model::InstrumentKind::Plugin) {
+        o["plugin"] = inst.plugin; // uid in the project's "plugins" (schemaVersion 7)
+    }
     if (inst.kind == model::InstrumentKind::Wavetable && inst.wavetable) {
         json segs = json::array();
         for (const auto& seg : inst.wavetable->segments) {
@@ -310,6 +313,7 @@ bool instrument_from_json(const json& o, model::Instrument& inst, const std::fil
     p.vel_to_amp = o.value("velToAmp", d.vel_to_amp);
     p.vel_to_cutoff = o.value("velToCutoff", d.vel_to_cutoff);
     inst.kind = static_cast<model::InstrumentKind>(index_of(kKind, o, "kind", 0));
+    inst.plugin = inst.kind == model::InstrumentKind::Plugin ? o.value("plugin", 0u) : 0u;
     if (const auto w = o.find("wavetable"); w != o.end() && w->is_object()) {
         model::WavetableData data;
         std::string err;

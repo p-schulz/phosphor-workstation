@@ -67,8 +67,12 @@ public:
     bool on_key(const InputEvent& ev, Ui& ui) override;
     void on_zone(int zone, int wheel, Ui& ui) override;
     void draw(gfx::Canvas& c, const Ui& ui) const override;
+    // page_composer_learn.cpp: MIDI learn for the header fields (SEC .. REPEAT)
+    std::optional<LearnTarget> learn_target(const Ui& ui) const override;
+    std::optional<std::string> learn_apply(Ui& ui, const LearnTarget& t, const ControlValue& v) override;
 
 private:
+    void set_unit(Ui& ui, float unit);
     // page_composer.cpp
     void follow(Ui& ui);
     void clamp_cursor(const Song& song) const;

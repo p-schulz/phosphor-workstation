@@ -69,10 +69,43 @@ void App::update_audio() {
         ui_->message("AUDIO: DEVICE STOPPED. AUDIO RESTART TO REOPEN", true);
     }
     audio_info_.status = audio_->status();
+    if (scope_pulled_s_ >= 0.0 && time_s_ - scope_pulled_s_ > 0.5) { // Page A left: stop the tap
+        scope_pulled_s_ = -1.0;
+        engine_->set_scope(false);
+        engine::ScopeTap::Block stale;
+        while (engine_->pop_scope(stale)) {
+        }
+    }
+    if (position_asked_s_ >= 0.0 && time_s_ - position_asked_s_ > 0.5) { // Page D left
+        position_asked_s_ = -1.0;
+        engine_->watch_position(-1);
+    }
     audio_info_.meters = engine_->read_meters();
     audio_info_.guard_violations = rt::violations();
     status_.cpu = audio_info_.meters.cpu;
     status_.voices = audio_info_.meters.voices;
+}
+
+std::uint32_t App::pull_scope(std::vector<float>& out) {
+    if (!engine_ || !audio_ || !audio_info_.status.running) {
+        return 0;
+    }
+    scope_pulled_s_ = time_s_;
+    engine_->set_scope(true);
+    engine::ScopeTap::Block b;
+    while (engine_->pop_scope(b)) {
+        out.insert(out.end(), b.mono.begin(), b.mono.end());
+    }
+    return audio_info_.status.sample_rate > 0 ? audio_info_.status.sample_rate : engine_->sample_rate();
+}
+
+float App::play_position(int index) {
+    if (!engine_ || !audio_ || !audio_info_.status.running) {
+        return -1.0f;
+    }
+    position_asked_s_ = time_s_;
+    engine_->watch_position(index);
+    return engine_->read_position(index);
 }
 
 void App::shutdown_audio() {

@@ -42,6 +42,7 @@ ExportResult export_audio(const model::Document& doc, const std::filesystem::pat
     so.tail_s = opt.tail_s;
     so.stems = opt.stems;
     so.sample_rate = opt.sample_rate;
+    so.plugins = opt.plugins;
     const engine::Render r = engine::render_song(doc, so);
     res.seconds = static_cast<double>(r.left.size()) / opt.sample_rate;
     if (!write(out, r.left, r.right, opt, &res.error)) {

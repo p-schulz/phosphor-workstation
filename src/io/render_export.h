@@ -9,6 +9,10 @@
 
 // RENDER / --render-audio (PLAN.md §7.9): the song through the offline engine into WAV files,
 // 24-bit PCM or 32-bit float, optionally with one stem per sounding track.
+namespace phos::engine {
+class PluginFactory;
+}
+
 namespace phos::io {
 
 struct ExportOptions {
@@ -16,6 +20,7 @@ struct ExportOptions {
     bool float32 = false; // else 24-bit PCM
     std::uint32_t sample_rate = 48000;
     double tail_s = 2.0;
+    engine::PluginFactory* plugins = nullptr; // external plugins (M10); nullptr: left out
 };
 
 struct ExportResult {

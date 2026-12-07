@@ -15,13 +15,15 @@
 #include "engine/engine.h"
 #include "engine/midi_backend.h"
 #include "engine/snapshot_builder.h"
+#include "gfx/canvas.h"
 #include "io/import.h"
+#include "io/project.h"
 #include "io/render_export.h"
 #include "model/workspace.h"
-#include "gfx/canvas.h"
 #include "platform/crt_renderer_gl.h"
 #include "platform/midi_out_thread.h"
 #include "platform/window_glfw.h"
+#include "plugins/plugin_host.h"
 #include "ui/app_context.h"
 #include "ui/display_profile.h"
 #include "ui/settings.h"
@@ -45,11 +47,13 @@ public:
     const ui::StatusInfo& status() const override { return status_; }
     double time_s() const override { return time_s_; }
     const ui::AudioInfo& audio() const override { return audio_info_; }
+    std::uint32_t pull_scope(std::vector<float>& out) override;
     const engine::AudioConfig& audio_config() const override { return settings_.audio; }
     void set_audio_config(const engine::AudioConfig& config) override;
     const ui::MidiInfo& midi() const override { return midi_info_; }
     const ui::MidiConfig& midi_config() const override { return settings_.midi; }
     void set_midi_config(const ui::MidiConfig& config) override;
+    void set_midi_mappings(const std::vector<ui::MidiMapping>& mappings) override;
     const ui::MidiOutConfig& midi_out_config() const override { return settings_.midi_out; }
     void set_midi_out_config(const ui::MidiOutConfig& config) override;
     int page_modifier() const override { return settings_.page_modifier; }
@@ -77,6 +81,11 @@ public:
     std::filesystem::path projects_folder() const override;
     std::optional<std::string> run_host_command(const ui::Command& command) override;
     engine::LoopInfo loop_info() const override { return loop_info_; }
+    float play_position(int index) override;
+    const std::vector<engine::PluginChoice>& plugin_catalog() const override { return plugin_choices_; }
+    std::string plugin_formats() const override { return plugin_host_.formats(); }
+    engine::PluginInstance* plugin_instance(std::uint32_t uid) const override { return builder_.plugin_instance(uid); }
+    std::string plugin_scan_status() const override { return plugin_scan_status_; }
 
 private:
     bool init();
@@ -87,6 +96,11 @@ private:
     void run_exec_queue();
     std::filesystem::path snap_path(const std::string& requested, const char* prefix) const;
     std::string display_command(const ui::Command& command);
+
+    // app_plugins.cpp (M10)
+    void init_plugins();
+    void update_plugins();
+    std::optional<std::string> plugin_command(const ui::Command& command);
 
     // app_audio.cpp
     void init_audio();
@@ -127,6 +141,9 @@ private:
     bool confirm_discard(const std::string& verb);
     void open_document(model::Document doc, const std::filesystem::path& bundle, const std::string& name);
     std::filesystem::path autosave_bundle() const;
+    // Saves the document with the plugins' current state (M10).
+    bool save_document(const std::filesystem::path& bundle, std::string* error,
+                       const char* json_name = io::kProjectFile);
 
     CliOptions options_;
     std::filesystem::path config_dir_;
@@ -144,6 +161,8 @@ private:
     gfx::Canvas screen_; // canvas_ plus the side strips (side_w_ canvas pixels each side)
     int side_w_ = 0;
     double time_s_ = 0.0;
+    double position_asked_s_ = -1.0; // last play_position(); the engine stops watching 0.5 s after
+    double scope_pulled_s_ = -1.0; // last pull_scope(); the engine tap stops 0.5 s after
     std::deque<std::string> exec_;
     int wait_frames_ = 0;
     long frame_ = 0;
@@ -155,6 +174,9 @@ private:
     ui::AudioInfo audio_info_;
     int tone_note_ = -1;
     // Declared before the backend so the backend (and its audio thread) goes first on destruction.
+    // External plugins (M10). Declared before engine_ and builder_: the plugin instances in their
+    // snapshots may use what the host loaded, so the host is destroyed last.
+    plugins::PluginHost plugin_host_;
     std::unique_ptr<engine::Engine> engine_;
     std::unique_ptr<engine::AudioBackend> audio_;
     // Declared after the engine: MIDI callbacks push into the engine's queues, so MIDI goes first.
@@ -187,6 +209,13 @@ private:
     int stretch_slot_ = -1;
     engine::StretchKey stretch_key_;
     std::future<model::SampleRef> resample_job_;
+    struct PluginScan {
+        plugins::Catalog catalog;
+        plugins::ScanReport report;
+    };
+    std::future<PluginScan> plugin_scan_job_;
+    std::vector<engine::PluginChoice> plugin_choices_;
+    std::string plugin_scan_status_;
     int resample_target_ = 0; // 0..7 loop slot, 100.. instrument
     engine::LoopInfo loop_info_;
     bool import_to_loop_ = false;

@@ -1,5 +1,6 @@
 #include "platform/audio_miniaudio.h"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstring>
@@ -97,13 +98,23 @@ bool MiniaudioBackend::open(const engine::AudioConfig& config, engine::AudioCall
     ma_device_id id{};
     const bool named = m.find_device(config.device, &id);
 
+    // PulseAudio protocol (on Linux almost always PipeWire's pipewire-pulse): miniaudio asks for
+    // tlength = one period and leaves minreq to the server, which picks about tlength / 4, and
+    // PipeWire runs the whole graph at a quantum of minreq. A plain request would run the graph
+    // at a quarter of the chosen buffer, which devices with coarse position updates cannot
+    // sustain (the Pi's bcm2835 output moves in 480-frame steps and plays silence below a
+    // quantum of 512, without reporting an xrun). Asking for four buffers makes the graph
+    // quantum equal the chosen buffer.
+    const bool pulse = m.context.backend == ma_backend_pulseaudio;
+    constexpr std::uint32_t kPulseRequestFactor = 4;
+
     ma_device_config c = ma_device_config_init(ma_device_type_playback);
     c.playback.pDeviceID = named ? &id : nullptr;
     c.playback.format = ma_format_f32;
     c.playback.channels = 2;
     c.playback.shareMode = config.exclusive ? ma_share_mode_exclusive : ma_share_mode_shared;
     c.sampleRate = config.sample_rate;
-    c.periodSizeInFrames = config.buffer_frames;
+    c.periodSizeInFrames = pulse ? config.buffer_frames * kPulseRequestFactor : config.buffer_frames;
     c.performanceProfile = ma_performance_profile_low_latency;
     c.noPreSilencedOutputBuffer = MA_TRUE; // the engine writes every frame
     c.noClip = MA_TRUE;                    // the master limiter already keeps the output in range
@@ -133,6 +144,14 @@ bool MiniaudioBackend::open(const engine::AudioConfig& config, engine::AudioCall
     m.status.sample_rate = m.device.sampleRate;
     m.status.buffer_frames = m.device.playback.internalPeriodSizeInFrames;
     m.status.periods = m.device.playback.internalPeriods;
+    if (pulse) {
+        // miniaudio reports tlength (the server's target fill) as the period and maxlength /
+        // tlength as the period count. Show the graph quantum instead, and as periods the
+        // quanta in tlength, so buffer x periods stays the queued latency (LATENCY COMP).
+        const std::uint32_t tlength_frames = m.device.playback.internalPeriodSizeInFrames;
+        m.status.buffer_frames = config.buffer_frames;
+        m.status.periods = std::max(1u, (tlength_frames + config.buffer_frames / 2) / config.buffer_frames);
+    }
     m.status.channels = m.device.playback.channels;
     m.status.exclusive = m.device.playback.shareMode == ma_share_mode_exclusive;
     return true;

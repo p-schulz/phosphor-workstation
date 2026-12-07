@@ -1,6 +1,7 @@
 #include "model/chip.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <limits>
 
@@ -149,62 +150,118 @@ std::vector<std::int16_t> brr_decode(const BrrSample& s) {
     return out;
 }
 
+namespace {
+
+// Decoder states a block is encoded against: one, and from the loop start on two (the first pass
+// enters the loop from the block before it, every later pass from the sample end).
+struct BrrPaths {
+    int n = 1;
+    std::array<int, 2> old{};
+    std::array<int, 2> older{};
+};
+
+// Encodes one block: every filter (only 0 when `filter0`) and shift 0..12; per sample the nibble
+// with the least squared error summed over the paths (candidates: each path's rounded ideal nibble
+// and its neighbours). Both paths count equally: the end of the first pass is where the second
+// pass enters, so the first pass must stay as precise as the later ones. Writes the best block to `out`, advances `st`
+// and returns its error.
+double encode_block(const int target[16], bool filter0, BrrPaths& st, std::uint8_t out[9]) {
+    double best_err = std::numeric_limits<double>::max();
+    BrrPaths best_st = st;
+    for (int filter = 0; filter < (filter0 ? 1 : 4); ++filter) {
+        for (int shift = 0; shift <= 12; ++shift) {
+            std::uint8_t cand[9] = {static_cast<std::uint8_t>(shift << 4 | filter << 2)};
+            BrrPaths p = st;
+            double err = 0.0;
+            for (int i = 0; i < 16 && err < best_err; ++i) {
+                std::array<int, 2> pred{};
+                for (int k = 0; k < p.n; ++k) {
+                    pred[static_cast<std::size_t>(k)] =
+                        predict(filter, p.old[static_cast<std::size_t>(k)], p.older[static_cast<std::size_t>(k)]);
+                }
+                int nibble = 0;
+                double nibble_err = std::numeric_limits<double>::max();
+                std::array<int, 2> vals{};
+                for (int k = 0; k < p.n; ++k) {
+                    // Invert expand(): nibble ~ residual * 2 / 2^shift, rounded, -8..7.
+                    const int residual = target[i] - pred[static_cast<std::size_t>(k)];
+                    const int r =
+                        static_cast<int>(std::lround(std::ldexp(static_cast<double>(residual) * 2.0, -shift)));
+                    for (int c = std::max(-8, r - 1); c <= std::min(7, r + 1); ++c) {
+                        std::array<int, 2> v{};
+                        double e = 0.0;
+                        for (int q = 0; q < p.n; ++q) {
+                            const auto uq = static_cast<std::size_t>(q);
+                            v[uq] = clip(expand(c, shift) + pred[uq]); // rounding can overflow: neighbours too
+                            const double d = v[uq] - target[i];
+                            e += d * d;
+                        }
+                        if (e < nibble_err) {
+                            nibble_err = e;
+                            nibble = c;
+                            vals = v;
+                        }
+                    }
+                }
+                err += nibble_err;
+                cand[1 + i / 2] |= static_cast<std::uint8_t>((nibble & 0x0F) << (i % 2 == 0 ? 4 : 0));
+                for (int k = 0; k < p.n; ++k) {
+                    const auto uk = static_cast<std::size_t>(k);
+                    p.older[uk] = p.old[uk];
+                    p.old[uk] = vals[uk];
+                }
+            }
+            if (err < best_err) {
+                best_err = err;
+                std::copy(cand, cand + 9, out);
+                best_st = p;
+            }
+        }
+    }
+    st = best_st;
+    return best_err;
+}
+
+} // namespace
+
 BrrSample brr_encode(const std::vector<std::int16_t>& pcm, int loop_start, int source_rate) {
     BrrSample s;
     s.source_rate = source_rate;
     const std::size_t blocks = std::max<std::size_t>(1, (pcm.size() + 15) / 16);
     s.loop_block = loop_start >= 0 ? std::min(static_cast<int>(blocks) - 1, loop_start / 16) : -1;
     s.data.assign(blocks * 9, 0);
-    int old = 0;
-    int older = 0;
-    for (std::size_t blk = 0; blk < blocks; ++blk) {
-        // The DSP holds 15-bit samples: the target is the input halved.
-        int target[16];
-        for (int i = 0; i < 16; ++i) {
-            const std::size_t at = blk * 16 + static_cast<std::size_t>(i);
-            target[i] = at < pcm.size() ? pcm[at] >> 1 : 0;
-        }
-        const bool force_filter0 = blk == 0 || static_cast<int>(blk) == s.loop_block;
-        std::uint8_t best[9] = {};
-        double best_err = std::numeric_limits<double>::max();
-        int best_old = 0;
-        int best_older = 0;
-        for (int filter = 0; filter < (force_filter0 ? 1 : 4); ++filter) {
-            for (int shift = 0; shift <= 12; ++shift) {
-                std::uint8_t cand[9] = {static_cast<std::uint8_t>(shift << 4 | filter << 2)};
-                int o = old;
-                int oo = older;
-                double err = 0.0;
-                for (int i = 0; i < 16; ++i) {
-                    const int residual = target[i] - predict(filter, o, oo);
-                    // Invert expand(): nibble ~ residual * 2 / 2^shift, rounded, -8..7.
-                    const double ideal = std::ldexp(static_cast<double>(residual) * 2.0, -shift);
-                    int nibble = std::clamp(static_cast<int>(std::lround(ideal)), -8, 7);
-                    // Rounding can land on a value whose decoded result overflows; try the neighbour.
-                    int v = clip(expand(nibble, shift) + predict(filter, o, oo));
-                    const int alt_nibble = std::clamp(nibble + (residual > 0 ? -1 : 1), -8, 7);
-                    const int alt = clip(expand(alt_nibble, shift) + predict(filter, o, oo));
-                    if (std::abs(alt - target[i]) < std::abs(v - target[i])) {
-                        nibble = alt_nibble;
-                        v = alt;
-                    }
-                    const double d = v - target[i];
-                    err += d * d;
-                    cand[1 + i / 2] |= static_cast<std::uint8_t>((nibble & 0x0F) << (i % 2 == 0 ? 4 : 0));
-                    oo = o;
-                    o = v;
-                }
-                if (err < best_err) {
-                    best_err = err;
-                    std::copy(cand, cand + 9, best);
-                    best_old = o;
-                    best_older = oo;
-                }
+    // The DSP holds 15-bit samples: the target is the input halved.
+    std::vector<int> target(blocks * 16, 0);
+    for (std::size_t i = 0; i < pcm.size(); ++i) {
+        target[i] = pcm[i] >> 1;
+    }
+    // A loop is entered from the sample end on every pass after the first: the blocks from the loop
+    // start on are encoded for both decoder histories. The end state is first guessed from the
+    // input, then taken from the previous encoding pass until it no longer changes (it settles in a
+    // few passes; at most 8).
+    int end_old = target[blocks * 16 - 1];
+    int end_older = target[blocks * 16 - 2];
+    const int passes = s.loop_block >= 0 ? 8 : 1;
+    BrrPaths at_loop; // decoder state entering the loop block from before (the same in every pass)
+    for (int pass = 0; pass < passes; ++pass) {
+        BrrPaths st = pass > 0 ? at_loop : BrrPaths{};
+        for (std::size_t blk = pass > 0 ? static_cast<std::size_t>(s.loop_block) : 0; blk < blocks; ++blk) {
+            if (static_cast<int>(blk) == s.loop_block) {
+                at_loop = st;
+                st.n = 2;
+                st.old[1] = end_old;
+                st.older[1] = end_older;
             }
+            // The first block uses filter 0: the decoder history at key-on is unknown (fullsnes "BRR Notes").
+            encode_block(target.data() + blk * 16, blk == 0, st, s.data.data() + blk * 9);
         }
-        std::copy(best, best + 9, s.data.begin() + static_cast<std::ptrdiff_t>(blk * 9));
-        old = best_old;
-        older = best_older;
+        const int new_old = st.old[static_cast<std::size_t>(st.n - 1)];
+        const int new_older = st.older[static_cast<std::size_t>(st.n - 1)];
+        if (new_old == end_old && new_older == end_older) {
+            break; // the loop path ends where it was assumed to start: settled
+        }
+        end_old = new_old;
+        end_older = new_older;
     }
     // Flags on the last block: end+loop (3) or end+mute (1).
     s.data[(blocks - 1) * 9] |= static_cast<std::uint8_t>(s.loop_block >= 0 ? 3 : 1);

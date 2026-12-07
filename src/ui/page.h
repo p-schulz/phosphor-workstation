@@ -1,6 +1,9 @@
 #pragma once
 
+#include <array>
+#include <optional>
 #include <span>
+#include <string>
 #include <string_view>
 
 #include "gfx/canvas.h"
@@ -9,6 +12,21 @@
 namespace phos::ui {
 
 class Ui;
+
+// MIDI learn (PLAN.md §7.6): a controller value for a page field. Absolute controllers (CC 0..127)
+// arrive as a position 0..1 across the field's range, relative encoders as signed steps.
+struct ControlValue {
+    bool relative = false;
+    int steps = 0;
+    float unit = 0.0f;
+};
+
+// The field a controller is bound to: its name for the screen and the page's own address for it
+// (the cursor state that selects it; meaning per page).
+struct LearnTarget {
+    std::string name;
+    std::array<int, 4> at{};
+};
 
 // One full screen. Pages are immediate-mode: draw() renders from current state, update() and the
 // event hooks mutate it. Light-pen targets are registered during draw() via Ui::add_zone() and hit
@@ -32,6 +50,14 @@ public:
     virtual bool on_key(const InputEvent&, Ui&) { return false; }
     // Light pen pressed on one of this page's zones. `wheel` != 0 for scroll over a zone.
     virtual void on_zone(int /*zone*/, int /*wheel*/, Ui&) {}
+
+    // MIDI learn: the focused field as a target (nullopt: nothing learnable has focus), and a
+    // controller applied to a learned target. learn_apply returns the field and its new value for
+    // the INFO line, or nullopt when the target no longer exists on this page.
+    virtual std::optional<LearnTarget> learn_target(const Ui&) const { return std::nullopt; }
+    virtual std::optional<std::string> learn_apply(Ui&, const LearnTarget&, const ControlValue&) {
+        return std::nullopt;
+    }
 
     virtual void draw(gfx::Canvas& canvas, const Ui& ui) const = 0;
 };

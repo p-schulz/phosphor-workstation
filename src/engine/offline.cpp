@@ -15,10 +15,11 @@ namespace {
 // Plays `d` from the start (transport PLAY) through a private engine for `total` frames.
 // Deterministic: no host clock, fixed 512-frame blocks, fresh engine and effect units.
 void run_engine(const model::Document& d, std::uint32_t rate, std::size_t total, std::vector<float>& l,
-                std::vector<float>& r) {
+                std::vector<float>& r, PluginFactory* plugins) {
     auto eng = std::make_unique<Engine>();
     eng->prepare(rate, 2);
     SnapshotBuilder builder;
+    builder.set_plugin_factory(plugins);
     builder.stretch_now(d, d.song.section().bpm10, rate);
     eng->publish(builder.build(d, rate));
     // The master level is a command in the live app (it follows the song); here it is sent once.
@@ -63,7 +64,7 @@ model::SampleRef render_section(const model::Document& doc, const OfflineRender&
                                                        static_cast<std::uint64_t>(opt.tail_s * rate));
     std::vector<float> l;
     std::vector<float> r;
-    run_engine(d, rate, total, l, r);
+    run_engine(d, rate, total, l, r, opt.plugins);
     l.erase(l.begin(), l.begin() + static_cast<std::ptrdiff_t>(skip));
     r.erase(r.begin(), r.begin() + static_cast<std::ptrdiff_t>(skip));
     return model::make_sample(opt.name, "", rate, std::move(l), std::move(r));
@@ -127,7 +128,7 @@ Render render_song(const model::Document& doc, const SongRender& opt) {
     const auto total =
         static_cast<std::size_t>(song_frames(d.song, opt.sample_rate) + static_cast<std::uint64_t>(opt.tail_s * opt.sample_rate));
     Render out;
-    run_engine(d, opt.sample_rate, total, out.left, out.right);
+    run_engine(d, opt.sample_rate, total, out.left, out.right, opt.plugins);
     if (!opt.stems) {
         return out;
     }
@@ -140,7 +141,7 @@ Render render_song(const model::Document& doc, const SongRender& opt) {
         }
         Stem stem;
         stem.track = t;
-        run_engine(solo, opt.sample_rate, total, stem.left, stem.right);
+        run_engine(solo, opt.sample_rate, total, stem.left, stem.right, opt.plugins);
         out.stems.push_back(std::move(stem));
     }
     return out;

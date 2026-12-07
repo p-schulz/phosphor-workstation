@@ -21,6 +21,9 @@ public:
     bool active() const { return tables_ && chain_.active(); }
     float level() const { return chain_.level(); }
     const WaveTables* tables() const { return tables_; }
+    // 0..1 through one pass of all segments, timed by their cycles as Page D slices it
+    // (model/wave_slices.h); held at the last segment's start once the table ends without a loop.
+    float position(const model::WavetableParams& w) const noexcept;
 
     void render(float* left, float* right, std::size_t frames, const model::SamplerParams& p,
                 const model::WavetableParams& w, double pitch) noexcept;

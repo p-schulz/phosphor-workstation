@@ -187,7 +187,8 @@ void save(const Document& d, const fs::path& dir, const char* name) {
     if (!io::save_project(bundle, d, &error)) {
         die(error);
     }
-    std::printf("  project: %s (ARAM %.1f KB)\n", bundle.filename().string().c_str(), static_cast<double>(io::aram_bytes(d)) / 1024.0);
+    std::printf("  project: %s (ARAM %.1f KB)\n", bundle.filename().string().c_str(),
+                static_cast<double>(io::aram_bytes(d)) / 1024.0);
 }
 
 // --- GB ADVENTURE ----------------------------------------------------------------------------

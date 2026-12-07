@@ -309,12 +309,21 @@ void App::publish_engine_snapshot() {
         }
         s->track_out_slot[static_cast<std::size_t>(t)] = static_cast<std::int8_t>(slot);
     }
+    int bindings = 0;
     if (m.master_cc >= 0) {
         s->cc_bindings[0] = engine::CcBinding{static_cast<std::uint8_t>(m.master_cc),
                                               static_cast<std::uint8_t>(m.master_cc_channel < 0 ? 0xFF : m.master_cc_channel),
                                               engine::EngineParam::MasterGainDb};
-        s->cc_binding_count = 1;
+        bindings = 1;
     }
+    for (const auto& map : m.mappings) { // MIDI learn: these controllers are the UI's
+        if (bindings < static_cast<int>(s->cc_bindings.size())) {
+            s->cc_bindings[static_cast<std::size_t>(bindings++)] = engine::CcBinding{
+                static_cast<std::uint8_t>(map.cc), static_cast<std::uint8_t>(map.channel < 0 ? 0xFF : map.channel),
+                engine::EngineParam::Ui};
+        }
+    }
+    s->cc_binding_count = bindings;
     if (!engine_->publish(std::move(s)) && ui_) {
         ui_->message("ERROR: ENGINE BUSY, SETTING NOT APPLIED", true);
     }
@@ -357,6 +366,8 @@ void App::update_midi() {
             save_settings();
             publish_engine_snapshot();
             ui_->message("MIDI LEARN: MASTER = CC " + std::to_string(cc.cc) + " CH " + std::to_string(cc.channel + 1));
+        } else {
+            ui_->on_cc(cc.channel, cc.cc, cc.value); // page-field and command mappings, field learn
         }
     }
 }
@@ -366,6 +377,12 @@ void App::set_midi_config(const ui::MidiConfig& config) {
     save_settings();
     scan_midi();
     publish_engine_snapshot();
+}
+
+void App::set_midi_mappings(const std::vector<ui::MidiMapping>& mappings) {
+    settings_.midi.mappings = mappings;
+    save_settings();
+    publish_engine_snapshot(); // the engine consumes learned controllers
 }
 
 void App::keyjazz_note(int note, bool on) {

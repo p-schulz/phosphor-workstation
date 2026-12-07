@@ -77,7 +77,10 @@ void VoicePool::note_on(TestWave wave, int note, float velocity, int bus) noexce
 }
 
 VoicePool::Voice& VoicePool::start_voice(Kind kind, int slot, int note, float velocity, int bus) noexcept {
-    Voice& v = voices_[static_cast<std::size_t>(pick_slot())];
+    return init_voice(voices_[static_cast<std::size_t>(pick_slot())], kind, slot, note, velocity, bus);
+}
+
+VoicePool::Voice& VoicePool::init_voice(Voice& v, Kind kind, int slot, int note, float velocity, int bus) noexcept {
     v.bus = static_cast<std::uint8_t>(std::clamp(bus, 0, kBusCount - 1));
     v.stage = Stage::Attack;
     v.kind = kind;
@@ -132,13 +135,15 @@ void VoicePool::note_on_instrument(int slot, std::span<const SamplerBlock> block
     }
     case model::InstrumentKind::Gb: {
         int ch = -1;
+        Voice* owner = nullptr;
         if (strict_gb_) {
-            ch = gb_channel_for(b.gb.channel); // mono per channel: the old note on it stops
+            ch = gb_channel_for(b.gb.channel, owner); // mono per channel: the new note takes it over
         }
         int& last = last_note_[static_cast<std::size_t>(slot)];
-        Voice& v = start_voice(Kind::Gb, slot, note, velocity, bus);
+        Voice& v = owner ? init_voice(*owner, Kind::Gb, slot, note, velocity, bus)
+                         : start_voice(Kind::Gb, slot, note, velocity, bus);
         v.gb_channel = ch;
-        v.gb.start(b.gb, note, last > 0 ? last : -1, sample_rate_);
+        v.gb.start(b.gb, note, last > 0 ? last : -1, sample_rate_, owner != nullptr);
         last = note;
         return;
     }
@@ -187,6 +192,8 @@ void VoicePool::note_on_instrument(int slot, std::span<const SamplerBlock> block
         v.dv.start(pad, v.velocity, sample_rate_, seed_);
         return;
     }
+    case model::InstrumentKind::Plugin: // the engine sends its notes to the plugin itself (M10)
+        return;
     }
 }
 
@@ -221,7 +228,7 @@ void VoicePool::limit_kind(Kind kind, int max) noexcept {
     }
 }
 
-int VoicePool::gb_channel_for(model::GbChannel c) noexcept {
+int VoicePool::gb_channel_for(model::GbChannel c, Voice*& owner_out) noexcept {
     auto owner = [&](int ch) -> Voice* {
         for (Voice& v : voices_) {
             if (v.stage != Stage::Off && v.kind == Kind::Gb && v.gb_channel == ch) {
@@ -237,10 +244,9 @@ int VoicePool::gb_channel_for(model::GbChannel c) noexcept {
         Voice* b = owner(1);
         ch = !a ? 0 : !b ? 1 : (a->order <= b->order ? 0 : 1);
     }
-    if (Voice* v = owner(ch)) {
-        v->stage = Stage::Off;
-        v->gb.kill();
-        ++steals_;
+    owner_out = owner(ch);
+    if (owner_out) {
+        ++steals_; // the old note ends; its voice plays on with the new one
     }
     return ch;
 }
@@ -516,6 +522,35 @@ void VoicePool::render(std::span<float* const> lefts, std::span<float* const> ri
                 v.stage = Stage::Off;
             }
         }
+    }
+}
+
+float VoicePool::position_of(int slot, std::span<const SamplerBlock> blocks) const noexcept {
+    if (slot < 0 || slot >= static_cast<int>(blocks.size())) {
+        return -1.0f;
+    }
+    const Voice* newest = nullptr;
+    for (const Voice& v : voices_) {
+        if (v.stage == Stage::Off) {
+            continue;
+        }
+        const bool mine = (v.kind == Kind::Sampler && v.sv.slot() == slot && v.sv.active()) ||
+                          (v.kind == Kind::Wave && v.slot == slot && v.wv.active()) ||
+                          (v.kind == Kind::Snes && v.slot == slot && v.snes.active());
+        if (mine && (!newest || v.order > newest->order)) {
+            newest = &v;
+        }
+    }
+    if (!newest) {
+        return -1.0f;
+    }
+    switch (newest->kind) {
+    case Kind::Sampler:
+        return newest->sv.position();
+    case Kind::Wave:
+        return newest->wv.position(blocks[static_cast<std::size_t>(slot)].wave);
+    default:
+        return newest->snes.position();
     }
 }
 

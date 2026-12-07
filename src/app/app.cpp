@@ -88,6 +88,7 @@ void App::load_settings() {
 
 bool App::init() {
     load_settings();
+    init_plugins(); // after load_settings: the catalog lives in the settings folder
     std::string error;
     fonts_ = ui::load_fonts(platform::exe_dir() / "assets", &error);
     if (!fonts_) {
@@ -323,6 +324,9 @@ std::optional<std::string> App::run_host_command(const ui::Command& command) {
     if (auto reply = loop_command(command)) {
         return reply;
     }
+    if (auto reply = plugin_command(command)) {
+        return reply;
+    }
     if (auto reply = files_command(command)) {
         return reply;
     }
@@ -370,6 +374,7 @@ int App::run() {
         update_samples();
         update_song();
         update_loops();
+        update_plugins();
         update_files();
         ui_->update(input);
         run_exec_queue();

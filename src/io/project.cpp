@@ -4,8 +4,11 @@
 #include <array>
 #include <cctype>
 #include <fstream>
+#include <iterator>
+#include <memory>
 #include <set>
 #include <sstream>
+#include <vector>
 
 #include <nlohmann/json.hpp>
 
@@ -47,6 +50,58 @@ using detail::sanitize;
 using nlohmann::json;
 namespace fs = std::filesystem;
 
+// plugins/<uid>.state (under autosave/ for an autosave).
+std::string plugin_state_file(std::uint32_t uid, const std::string& dir) {
+    return dir + "plugins/" + std::to_string(uid) + ".state";
+}
+
+bool save_plugin_states(const fs::path& bundle, const model::Document& doc, const std::string& dir,
+                        std::string* error) {
+    std::error_code ec;
+    fs::remove_all(bundle / (dir + "plugins"), ec); // states of plugins no longer in the project go
+    for (const model::PluginRef& p : doc.plugins) {
+        if (!p.state) {
+            continue;
+        }
+        fs::create_directories(bundle / (dir + "plugins"), ec);
+        const fs::path path = bundle / plugin_state_file(p.uid, dir);
+        std::ofstream out(path, std::ios::binary | std::ios::trunc);
+        out.write(reinterpret_cast<const char*>(p.state->data()), static_cast<std::streamsize>(p.state->size()));
+        if (!out) {
+            return fail(error, "cannot write " + path.string());
+        }
+    }
+    return true;
+}
+
+bool load_plugins(const json& list, model::Document& doc, const fs::path& bundle, std::string* error) {
+    for (const json& o : list) {
+        if (!o.is_object()) {
+            continue;
+        }
+        model::PluginRef p;
+        p.uid = o.value("uid", 0u);
+        p.format = o.value("format", std::string{});
+        p.id = o.value("id", std::string{});
+        p.name = o.value("name", std::string{});
+        p.vendor = o.value("vendor", std::string{});
+        p.version = o.value("version", std::string{});
+        if (p.uid == 0 || model::find_plugin(doc.plugins, p.uid)) {
+            return fail(error, "project.json: plugin without a unique uid");
+        }
+        if (const auto file = o.value("state", std::string{}); !file.empty()) {
+            std::ifstream in(bundle / file, std::ios::binary);
+            if (!in) {
+                return fail(error, "missing plugin state " + file);
+            }
+            p.state = std::make_shared<const std::vector<std::uint8_t>>(std::istreambuf_iterator<char>(in),
+                                                                        std::istreambuf_iterator<char>());
+        }
+        doc.plugins.push_back(std::move(p));
+    }
+    return true;
+}
+
 } // namespace
 
 std::string project_json(const model::Document& doc, const std::string& audio_dir) {
@@ -61,6 +116,19 @@ std::string project_json(const model::Document& doc, const std::string& audio_di
     j["instruments"] = insts;
 
     j["song"] = detail::song_to_json(doc.song, audio_dir);
+
+    // External plugins (M10): the table the instruments and effect slots refer to; each state blob
+    // is a file of its own (save_project writes it).
+    json plugins = json::array();
+    for (const model::PluginRef& p : doc.plugins) {
+        json o = {{"uid", p.uid},   {"format", p.format}, {"id", p.id},
+                  {"name", p.name}, {"vendor", p.vendor}, {"version", p.version}};
+        if (p.state) {
+            o["state"] = plugin_state_file(p.uid, audio_dir);
+        }
+        plugins.push_back(o);
+    }
+    j["plugins"] = plugins;
     return j.dump(2) + "\n";
 }
 
@@ -91,6 +159,9 @@ bool migrate_project(std::string& text, std::string* error) {
     if (v == 5) { // 5 -> 6: effect type GATE added; v5 files cannot contain it, nothing to change
         v = 6;
     }
+    if (v == 6) { // 6 -> 7: external plugins (M10); older projects have none
+        v = 7;
+    }
     j["schemaVersion"] = v;
     text = j.dump(2) + "\n";
     return true;
@@ -112,6 +183,9 @@ bool save_project(const fs::path& bundle, const model::Document& doc, std::strin
         }
     }
     if (!detail::save_loop_samples(bundle, doc.song, dir, error)) {
+        return false;
+    }
+    if (!save_plugin_states(bundle, doc, dir, error)) {
         return false;
     }
     if (!detail::write_text(bundle / json_name, project_json(doc, dir), error)) {
@@ -154,6 +228,9 @@ std::optional<model::Document> load_project(const fs::path& bundle, std::uint32_
     }
 
     if (!detail::song_from_json(j.value("song", json::object()), doc.song, bundle, engine_rate, error)) {
+        return std::nullopt;
+    }
+    if (!load_plugins(j.value("plugins", json::array()), doc, bundle, error)) {
         return std::nullopt;
     }
     return doc;

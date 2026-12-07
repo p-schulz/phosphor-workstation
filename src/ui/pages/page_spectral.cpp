@@ -2,6 +2,7 @@
 // ADD / REMOVE / INVERT brushes; the right side shows it as a 3D surface. CREATE runs COMPUTE
 // (docs/screens.md §3). Same data as Page 4, seen whole.
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdio>

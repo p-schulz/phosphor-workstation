@@ -11,6 +11,8 @@
 // real time. Runs on the calling thread (UI or worker); allocates.
 namespace phos::engine {
 
+class PluginFactory;
+
 struct OfflineRender {
     int section = 0;          // played in PATTERN mode, metronome and count-in off
     int passes = 1;           // pattern passes to render
@@ -21,6 +23,7 @@ struct OfflineRender {
     bool seamless = false;
     std::uint32_t sample_rate = 48000;
     std::string name = "RESAMPLE";
+    PluginFactory* plugins = nullptr; // external plugins: own instances from the saved state (M10)
 };
 
 // Stereo sample of the rendered section. Loops in STRETCH mode get their cache first.
@@ -34,6 +37,7 @@ struct SongRender {
     bool master = true;
     bool stems = false;  // also one render per track with everything else muted
     std::uint32_t sample_rate = 48000;
+    PluginFactory* plugins = nullptr; // external plugins: own instances from the saved state (M10)
 };
 struct Stem {
     int track = 0;

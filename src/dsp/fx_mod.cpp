@@ -1,5 +1,6 @@
 // Modulated-delay effects: CHORUS (Juno-style) and TAPE (wow, flutter, saturation, hiss).
 
+#include <algorithm>
 #include <cmath>
 #include <numbers>
 

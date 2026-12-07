@@ -34,6 +34,11 @@ struct CliOptions {
     bool stems = false;
     bool float32 = false;
     unsigned rate = 48000;
+    std::string scan_plugin; // --scan-plugin <module> --format <f> --out <json>: the scan's child process
+    std::string format = "VST3";
+    bool scan_plugins = false; // --scan-plugins [--rescan]: scan the plugin folders, write plugins.json
+    bool rescan = false;
+    std::string probe_plugin; // --probe-plugin <name> [--seconds s]: play a note into one plugin
 };
 
 std::optional<CliOptions> parse_cli(int argc, char** argv, std::string* error);
@@ -47,5 +52,8 @@ int render_test(const std::string& out, double seconds);
 int latency_report(const CliOptions& options);
 int render_audio(const CliOptions& options);
 int midi_loopback(const CliOptions& options);
+int scan_plugin_child(const CliOptions& options);
+int scan_plugins(const CliOptions& options);
+int probe_plugin(const CliOptions& options);
 
 } // namespace phos::app

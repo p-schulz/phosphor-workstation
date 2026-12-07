@@ -37,6 +37,14 @@ TEST_CASE("page renders match the golden images", "[golden]") {
         for (std::size_t i = 0; i < actual.pixels.size(); ++i) {
             diff += actual.pixels[i] != expected->pixels[i] ? 1 : 0;
         }
-        CHECK(diff == 0);
+        // Exact on the reference toolchain (Apple Clang / libc++ / macOS libm). Elsewhere the math
+        // library may round a sample-derived pixel the other way: up to 0.05 % of the bytes may differ.
+#if defined(__APPLE__) && defined(__clang__)
+        constexpr std::size_t kTolerance = 0;
+#else
+        const std::size_t kTolerance = actual.pixels.size() / 2000;
+#endif
+        INFO(diff << " differing bytes, tolerance " << kTolerance);
+        CHECK(diff <= kTolerance);
     }
 }

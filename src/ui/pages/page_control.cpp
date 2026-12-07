@@ -12,6 +12,7 @@
 #include "core/notes.h"
 #include "core/text.h"
 #include "ui/layout.h"
+#include "ui/midi_learn.h"
 #include "ui/pages/pages.h"
 #include "ui/ui.h"
 #include "ui/widgets.h"
@@ -225,6 +226,68 @@ private:
         return buf;
     }
 
+    // MIDI learn: every field but LOOP LEN (derived); the address is the field index.
+    std::optional<LearnTarget> learn_target(const Ui&) const override {
+        if (focus_ == kLoopLen) {
+            return std::nullopt;
+        }
+        return LearnTarget{std::string(kFields[static_cast<std::size_t>(focus_)].label), {focus_, 0, 0, 0}};
+    }
+
+    std::optional<std::string> learn_apply(Ui& ui, const LearnTarget& t, const ControlValue& v) override {
+        const int i = t.at[0];
+        if (i < 0 || i >= static_cast<int>(kFields.size()) || i == kLoopLen) {
+            return std::nullopt;
+        }
+        const int saved = focus_;
+        focus_ = i;
+        if (v.relative) {
+            for (int k = 0; k < std::abs(v.steps); ++k) {
+                change(ui, v.steps > 0 ? 1 : -1, false);
+            }
+        } else {
+            set_unit(ui, v.unit);
+        }
+        focus_ = saved;
+        const Field& f = kFields[static_cast<std::size_t>(i)];
+        std::string text = value_text(i, ui.app().workspace().doc());
+        text.erase(0, text.find_first_not_of(' '));
+        return std::string(f.label) + " " + text;
+    }
+
+    // An absolute controller position (0..1) on the focused field's range.
+    void set_unit(Ui& ui, float unit) {
+        model::Workspace& ws = ui.app().workspace();
+        const Field& f = kFields[static_cast<std::size_t>(focus_)];
+        if (focus_ == kInstField) {
+            ws.select(unit_index(unit, model::kInstruments));
+            return;
+        }
+        model::Instrument inst = ws.doc().current_instrument();
+        SamplerParams& p = inst.sampler;
+        if (focus_ == kLoopStart || focus_ == kLoopEnd) {
+            if (!inst.sample || inst.sample->frames < 4) {
+                return;
+            }
+            const auto frames = static_cast<double>(inst.sample->frames);
+            const auto at = static_cast<std::size_t>(std::lround(static_cast<double>(unit) * frames));
+            if (focus_ == kLoopStart) {
+                p.loop_start = std::min(at, p.loop_end - 2);
+            } else {
+                p.loop_end = std::clamp(at, p.loop_start + 2, inst.sample->frames);
+            }
+        } else if (!f.labels.empty()) {
+            f.set(p, static_cast<float>(unit_index(unit, static_cast<int>(f.labels.size()))));
+        } else if (f.mode == Step::Note) {
+            f.set(p, static_cast<float>(unit_index(unit, 128)));
+        } else {
+            // Times (envelopes, cutoff): logarithmic; Add: linear on the step grid.
+            f.set(p, f.mode == Step::Times ? unit_value(unit, f.lo, f.hi, true)
+                                           : unit_value(unit, f.lo, f.hi, false, f.step));
+        }
+        ws.set_instrument(ws.doc().current, inst, std::string(f.label), ui.app().time_s());
+    }
+
     void change(Ui& ui, int dir, bool big) {
         model::Workspace& ws = ui.app().workspace();
         const Field& f = kFields[static_cast<std::size_t>(focus_)];
@@ -240,7 +303,9 @@ private:
                 return;
             }
             const auto frames = static_cast<long>(inst.sample->frames);
-            const auto delta = static_cast<long>(std::lround((big ? f.big : f.step) * static_cast<float>(inst.sample->sample_rate))) * dir;
+            const auto delta =
+                static_cast<long>(std::lround((big ? f.big : f.step) * static_cast<float>(inst.sample->sample_rate))) *
+                dir;
             if (focus_ == kLoopStart) {
                 p.loop_start = static_cast<std::size_t>(std::clamp(static_cast<long>(p.loop_start) + delta, 0L,
                                                                    static_cast<long>(p.loop_end) - 2));

@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "engine/loop_player.h"
+#include "engine/plugin.h"
 #include "model/instrument.h"
 #include "model/sample_data.h"
 #include "seq/compiled_song.h"
@@ -19,7 +20,8 @@ namespace phos::engine {
 // Test voices of M1. Real instrument kinds arrive from M3 on (PLAN.md §6.5).
 enum class TestWave : std::uint8_t { Sine, Click };
 
-enum class EngineParam : std::uint8_t { None, MasterGainDb };
+// Ui: a controller learned for a page field or a command (MIDI learn): the engine leaves it to the UI.
+enum class EngineParam : std::uint8_t { None, MasterGainDb, Ui };
 
 // MIDI event placement (PLAN.md §6.4).
 enum class Placement : std::uint8_t {
@@ -149,6 +151,7 @@ struct SamplerBlock {
     model::GbParams gb;
     model::SnesParams snes;
     const model::BrrSample* brr = nullptr;
+    PluginInstance* plugin = nullptr; // PLUGIN (M10): the instrument plugin (held in plugin_refs)
 
     // Something to play (else live notes fall back to the test sine).
     bool playable() const {
@@ -159,6 +162,8 @@ struct SamplerBlock {
             return tables != nullptr;
         case model::InstrumentKind::Snes:
             return brr != nullptr || (snes.preview_original && sample != nullptr);
+        case model::InstrumentKind::Plugin:
+            return plugin != nullptr;
         default:
             return true;
         }
@@ -195,7 +200,7 @@ struct EngineSnapshot {
     int bend_range_semitones = 2;
     // Per MIDI input slot: -1 = all channels (OMNI), 0..15 = only that channel.
     std::array<std::int8_t, kMaxMidiSlots> slot_channel{-1, -1, -1, -1, -1, -1, -1, -1};
-    std::array<CcBinding, 32> cc_bindings{};
+    std::array<CcBinding, 64> cc_bindings{}; // MASTER + MIDI learn mappings
     int cc_binding_count = 0;
 
     // Instruments (M3). `sample_refs` keeps the PCM alive for as long as the snapshot exists;
@@ -232,6 +237,8 @@ struct EngineSnapshot {
         std::array<dsp::FxUnit*, 3> vapor{}; // PLATE, LOFI, TAPE driven by the VAPOR amount
     } fx;
     std::vector<std::shared_ptr<dsp::FxUnit>> fx_refs;
+    // Instrument plugins this snapshot plays (effect plugins are held by their PluginFx units).
+    std::vector<std::shared_ptr<PluginInstance>> plugin_refs;
 };
 
 // Audio -> UI while recording: a live note-on/off at its position in the playing pattern.

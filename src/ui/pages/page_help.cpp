@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <array>
 #include <string>
 
@@ -19,7 +20,7 @@ struct PageHelp {
     std::string_view line2;
 };
 
-constexpr std::array<PageHelp, 8> kPageHelp = {{
+constexpr std::array<PageHelp, 10> kPageHelp = {{
     {"1", "PAGE LIST. POINT AT A LINE WITH THE PEN OR TYPE P<ID>.", "GREY PAGES ARE NOT BUILT YET."},
     {"S", "DISPLAY: SCALING, PANEL ASPECT, OVERSCAN, THEME, CRT LOOK (PER MONITOR).",
      "AUDIO: OUTPUT DEVICE, RATE, BUFFER, TEST TONE, MASTER. MIDI: PAGE 3."},
@@ -33,6 +34,10 @@ constexpr std::array<PageHelp, 8> kPageHelp = {{
      "LATENCY REPORT. INPUTS RECONNECT BY NAME WHEN PLUGGED IN AGAIN."},
     {"K", "COMPUTER KEYBOARD AS PIANO. KEYJAZZ ON, THEN PLAY; [ ] = OCTAVE.",
      "ESC TURNS KEYJAZZ OFF. MOD+K TOGGLES IT FROM ANY PAGE."},
+    {"A", "THE OUTPUT AS IT PLAYS: SPECTRUM ON TOP, SPECTROGRAM BELOW (NEWEST LINE AT THE TOP).",
+     "FLOOR, SCALE LOG/LIN, SPAN 3/6/12 S, RUN/HOLD. POINT WITH THE PEN TO READ A FREQUENCY."},
+    {"X", "PLUGINS: BROWSE LISTS THE INSTALLED ONES (ENTER LOADS), PARAMS SHOWS ONE IN PAGES",
+     "OF 16. L = MIDI LEARN. PLUGINS RESCAN SCANS AGAIN, PLUGIN NEXT/PREV SWITCHES."},
     {"H", "THIS PAGE.", ""},
 }};
 

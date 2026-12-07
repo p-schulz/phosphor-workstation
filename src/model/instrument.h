@@ -45,8 +45,9 @@ struct SamplerParams {
     friend bool operator==(const SamplerParams&, const SamplerParams&) = default;
 };
 
-enum class InstrumentKind : std::uint8_t { Sampler, Wavetable, Synth, Drum, Gb, Snes };
-const char* kind_name(InstrumentKind k); // "SAMPLER", "WAVE", "SYNTH", "DRUM", "GB", "SNES"
+// PLUGIN (M10): an external instrument plugin from the document's plugin table (Instrument::plugin).
+enum class InstrumentKind : std::uint8_t { Sampler, Wavetable, Synth, Drum, Gb, Snes, Plugin };
+const char* kind_name(InstrumentKind k); // "SAMPLER", "WAVE", "SYNTH", "DRUM", "GB", "SNES", "PLUGIN"
 
 // WAVETABLE (PLAN.md §7.3): up to 128 segments of one 128-sample cycle each. `harmonics` are the
 // 32 harmonic amplitudes per segment (Pages 4 and 0) that COMPUTE turns into `wave`; Page 6 draws
@@ -133,12 +134,14 @@ struct Instrument {
     GbParams gb;
     SnesParams snes;
     BrrRef brr; // SNES: the BRR copy of `sample` at snes source rate
-    // Nothing to play: a SAMPLER without a sample or a WAVETABLE without segments. SYNTH and DRUM
-    // always play.
+    std::uint32_t plugin = 0; // PLUGIN: uid in Document::plugins (model/plugin.h)
+    // Nothing to play: a SAMPLER without a sample, a WAVETABLE without segments, a PLUGIN without a
+    // plugin. SYNTH and DRUM always play.
     bool empty() const {
         return kind == InstrumentKind::Sampler     ? !sample
                : kind == InstrumentKind::Wavetable ? !wavetable || wavetable->segments.empty()
                : kind == InstrumentKind::Snes      ? !brr
+               : kind == InstrumentKind::Plugin    ? plugin == 0
                                                    : false;
     }
     friend bool operator==(const Instrument&, const Instrument&) = default;

@@ -1,0 +1,124 @@
+\chapter{The machine}\label{ch:machine}
+
+\section{Screen, pages and the command line}
+
+The screen of \phos{} is a fixed canvas of $512\times384$ pixels, divided into a grid of
+$64\times32$ character cells of $8\times12$ pixels. It is scaled to the monitor as a whole, so a
+page looks the same on a laptop, on a 7-inch touch panel and on a projector. The canvas holds
+\emph{palette indices}, not colours: a theme maps each index to a colour at the very end, which is
+why the same page can be green phosphor, amber, a 1990s LCD or, as in this book, ink on paper.
+
+Every function lives on a \emph{page}. A page fills rows 2--28; around it the frame is always the
+same (Figure~\ref{fig:page-1}):
+\begin{itemize}
+  \item row 0, the \emph{header}: the current page, the project and the transport position;
+  \item row 1, the \emph{command line}, where every action of the program can be typed;
+  \item rows 29--30, the \emph{soft keys} \key{F1}--\key{F12}, \key{P} (back) and \key{S} (setup);
+  \item row 31, the \emph{INFO line}: the result of the last action, the project, CPU load and
+        the number of sounding voices.
+\end{itemize}
+
+\screen{page-1}{\pg{1}, INDEX: every page with its id. Point at a line with the light pen, type
+\cmd{P<id>} (e.g.\ \cmd{P7}) or press its soft key.}
+
+The pages are summarised in Table~\ref{tab:pages}. Ids follow the historical machines where the
+function matches (\pg{7} control parameters, \pg{8} sound sampling, \pg{R} real-time composer);
+functions without a precedent take free letters.
+
+\begin{table}[htbp]\centering\small
+\begin{tabular}{l>{\raggedright\arraybackslash}p{0.5\textwidth}l}
+\toprule Id & Page & Covered in \\\midrule
+1 & Index & this chapter \\
+2, 8 & Disk control, sound sampling & Chapter~\ref{ch:voice} \\
+3, K, S & Keyboard control, virtual keyboard, setup & Chapters~\ref{ch:io}, \ref{ch:learn} \\
+7 & Control parameters & Chapters~\ref{ch:voice}, \ref{ch:svf} \\
+5, 4, 6, 0, D & Synth and drums, harmonic profiles, waveform drawing, spectral drawing, waveform display & Chapter~\ref{ch:osc} \\
+C & Chip voices (Game Boy, Super Nintendo) & Chapter~\ref{ch:chips} \\
+R & Real-time composer & Chapter~\ref{ch:seq} \\
+M & Mixer & Chapter~\ref{ch:mixer} \\
+L & Loop library & Chapter~\ref{ch:loops} \\
+A & Spectrum analyser & Chapter~\ref{ch:analyser} \\
+H & Help & this chapter \\\bottomrule
+\end{tabular}
+\caption{The pages and where this book describes them.}\label{tab:pages}
+\end{table}
+
+\section{Three ways to act}
+
+\paragraph{The command line.} It is always active. \cmd{P7} goes to \pg{7}, \cmd{TEMPO 96} sets the
+tempo, \cmd{LOAD GB ADVENTURE} loads a project, \cmd{INST 3} selects instrument 3. \key{Tab}
+completes a command, \key{Up}/\key{Down} recall earlier ones, \cmd{HELP} (or \pg{H},
+Figure~\ref{fig:page-h}) lists everything for the current page. Appendix~\ref{app:commands}
+lists all commands. Because every action is a command, every action can also be scripted
+(\texttt{--exec}) and bound to a hardware button (Chapter~\ref{ch:learn}).
+
+\paragraph{The fields.} \key{Down} from an empty command line moves the focus into the page. The
+focused field is outlined; \key{Left}/\key{Right} (or \key{$-$}/\key{$+$}) change it,
+\key{Shift} makes the steps ten times larger, \key{Esc} returns to the command line. Every change
+of a value is an undoable step (\cmd{UNDO}, \cmd{REDO}); a run of changes to one field merges into
+one step.
+
+\paragraph{The light pen.} The mouse, or a finger on a touch screen, is the light pen. It
+points at inverse-video zones: options, buttons, page lines, and on drawing pages the waveform
+itself. The scroll wheel over a value changes it.
+
+\screen{page-h}{\pg{H}: help for the page you came from, the command list, the keys.}
+
+\section{Architecture}\label{sec:architecture}
+
+\phos{} runs on two threads that never wait for each other (Figure~\ref{fig:threads}). The
+\emph{UI thread} draws the pages, handles input and owns the \emph{document}: instruments,
+song, mixer. The \emph{audio thread} is called by the sound card for every block of $B$ frames
+and must return within $B/\fs$ seconds---$5.3\ms$ for $B=256$ at $48\kHz$---no matter what.
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[box/.style={draw,thick,minimum width=30mm,minimum height=9mm,align=center,font=\small}]
+  \node[box] (doc) {document\\(instruments, song)};
+  \node[box,right=22mm of doc] (snap) {snapshot\\(immutable)};
+  \node[box,right=22mm of snap] (eng) {engine\\(audio thread)};
+  \node[box,below=12mm of eng] (dev) {sound card};
+  \node[box,below=12mm of doc] (ui) {pages\\(UI thread)};
+  \draw[sig] (doc) -- node[lbl,above]{build} (snap);
+  \draw[sig] (snap) -- node[lbl,above]{publish} (eng);
+  \draw[sig,dashed] (eng.north) to[bend right=25] node[lbl,above]{release queue} (snap.north);
+  \draw[sig] (eng) -- node[lbl,right]{$B$ frames} (dev);
+  \draw[sig] (ui) -- node[lbl,left]{edits} (doc);
+  \draw[sig,dashed] (eng.south west) to[bend left=12] node[lbl,below]{meters, scope, CC events} (ui.east);
+\end{tikzpicture}
+\caption{Threads and data. Edits make a new immutable snapshot of the document, which the engine
+swaps in at a block boundary; old snapshots go back to the UI to be freed. Measurements travel the
+other way through lock-free queues.}\label{fig:threads}
+\end{figure}
+
+The audio thread obeys strict rules: no memory allocation, no locks, no file access, no waiting.
+Every edit therefore becomes a new, complete, immutable \emph{snapshot} of the document, built on
+the UI thread and handed to the engine by pointer through a single-producer/single-consumer queue.
+The engine swaps it in between two blocks; the replaced snapshot goes back through a second queue
+and is freed by the UI. A debug build checks every allocation on the audio thread and stops the
+program when it finds one.
+
+Parameters that move continuously---faders, the master level---are not jumped but glided by a
+one-pole smoother with a time constant $\tau=5\ms$:
+\begin{equation}\label{eq:smoother}
+  y[n] = y_\infty + \bigl(y[n-1]-y_\infty\bigr)\,c,\qquad c = e^{-1/(\tau\fs)},
+\end{equation}
+which removes the zipper noise a stepped gain would make.
+
+\section{Time}\label{sec:time}
+
+Musical time is counted in \emph{ticks}, 960 per quarter note (PPQ). The engine counts sample
+frames. The conversion is exact: one tick at tempo $\beta$ (in BPM) lasts
+$\fs\cdot 60/(960\,\beta)$ frames, and with the tempo stored in tenths of a BPM,
+$\beta_{10}=10\beta$, the first frame of tick $k$ is
+\begin{equation}\label{eq:frame-of-tick}
+  n_k = \left\lfloor \frac{k\,\fs\cdot 5}{8\,\beta_{10}}\right\rfloor ,
+\end{equation}
+a single integer division. Positions are always measured from the start of a pattern pass, so
+nothing accumulates: a song can play for hours without drifting by a sample.
+
+\section*{Summary}
+The screen is a fixed $512\times384$ canvas of palette indices with a frame of header, command
+line, soft keys and INFO line around one page. Everything is a command; fields and the light pen
+are shortcuts to commands. The UI builds immutable snapshots of the document which the
+allocation-free audio thread swaps in between blocks. Musical time is exact integer arithmetic on
+ticks at 960~PPQ.

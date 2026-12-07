@@ -12,6 +12,7 @@
 
 #include "core/text.h"
 #include "ui/layout.h"
+#include "ui/midi_learn.h"
 #include "ui/pages/pages.h"
 #include "ui/ui.h"
 #include "ui/widgets.h"
@@ -366,6 +367,177 @@ private:
         c.rect(r, focused ? gfx::kInkBright : gfx::kInkDim);
         widgets::small_text(c, ui, r.x + 6, r.y + 1, label, on ? gfx::kInkBg : gfx::kInkText);
         ui.add_zone(r, ZoneOwner::Page, zone);
+    }
+
+    // MIDI learn. Address: {bank, strip, parameter, effect row}.
+    std::optional<LearnTarget> learn_target(const Ui& ui) const override {
+        std::string name = param_name(ui.app().workspace().doc().song);
+        if (name.empty()) {
+            return std::nullopt;
+        }
+        return LearnTarget{std::move(name), {bank_, strip_, param_, fx_sel_}};
+    }
+
+    std::optional<std::string> learn_apply(Ui& ui, const LearnTarget& t, const ControlValue& v) override {
+        if (t.at[0] < 0 || t.at[0] > 1 || t.at[1] < 0 || t.at[1] > kMaster || t.at[2] < 0 || t.at[2] >= kParams ||
+            t.at[3] < 0 || t.at[3] > 3) {
+            return std::nullopt;
+        }
+        const std::array<int, 4> saved = {bank_, strip_, param_, fx_sel_};
+        bank_ = t.at[0];
+        strip_ = t.at[1];
+        param_ = t.at[2];
+        fx_sel_ = t.at[3];
+        if (v.relative) {
+            for (int k = 0; k < std::abs(v.steps); ++k) {
+                change(ui, v.steps > 0 ? 1 : -1, false);
+            }
+        } else {
+            set_unit(ui, v.unit);
+        }
+        const std::string text =
+            param_name(ui.app().workspace().doc().song) + " " + param_value(ui.app().workspace().doc().song);
+        bank_ = saved[0];
+        strip_ = saved[1];
+        param_ = saved[2];
+        fx_sel_ = saved[3];
+        return text;
+    }
+
+    // "TRACK 3 VOLUME", "MASTER VOLUME", "RETURN A LEVEL", "TRACK 1 INSERT 1 TIME"; empty for an
+    // unused effect parameter.
+    std::string param_name(const model::Song& s) const {
+        if (param_ >= kFx0) {
+            const int i = param_ - kFx0;
+            std::string title;
+            const model::FxSlot* slot = fx_slot(s, &title);
+            if (is_return() && i == model::kFxParams - 1) {
+                return title + " LEVEL";
+            }
+            const char* name = model::fx_param(slot->type, i).name;
+            return *name ? title + " " + name : std::string{};
+        }
+        static constexpr std::array<const char*, 8> kTrackNames = {"VOLUME",   "PAN",      "MUTE",   "SOLO",
+                                                                   "INSERT 1", "INSERT 2", "SEND A", "SEND B"};
+        static constexpr std::array<const char*, 8> kMasterNames = {"VOLUME",   "",         "",         "",
+                                                                    "INSERT 1", "INSERT 2", "RETURN A", "RETURN B"};
+        if (strip_ == kMaster) {
+            const char* n = kMasterNames[static_cast<std::size_t>(param_)];
+            return *n ? std::string("MASTER ") + n : std::string{};
+        }
+        return std::string("TRACK ") + model::track_label(bank_ * kStrips + strip_) + " " +
+               kTrackNames[static_cast<std::size_t>(param_)];
+    }
+
+    std::string param_value(const model::Song& s) const {
+        char buf[32];
+        if (param_ >= kFx0) {
+            const int i = param_ - kFx0;
+            const model::FxSlot* slot = fx_slot(s);
+            if (is_return() && i == model::kFxParams - 1) {
+                std::snprintf(buf, sizeof buf, "%.0f %%",
+                              static_cast<double>(s.return_level[static_cast<std::size_t>(fx_sel_ - 2)] * 100.0f));
+                return buf;
+            }
+            const model::FxParamInfo& info = model::fx_param(slot->type, i);
+            return *info.name ? param_text(info, slot->p[static_cast<std::size_t>(i)]) : std::string{};
+        }
+        if (param_ >= kIns1 && (strip_ == kMaster || param_ <= kIns2)) {
+            std::string title;
+            return model::fx_name(fx_slot(s, &title)->type);
+        }
+        if (strip_ == kMaster) {
+            std::snprintf(buf, sizeof buf, "%.1f DB", static_cast<double>(s.master_db));
+            return buf;
+        }
+        const auto& tr = s.tracks[static_cast<std::size_t>(bank_ * kStrips + strip_)];
+        switch (param_) {
+        case kVolume:
+            std::snprintf(buf, sizeof buf, "%.1f DB", static_cast<double>(tr.volume_db));
+            return buf;
+        case kPan:
+            return pan_text(tr.pan);
+        case kMute:
+            return tr.mute ? "ON" : "OFF";
+        case kSolo:
+            return tr.solo ? "ON" : "OFF";
+        default:
+            std::snprintf(buf, sizeof buf, "%.0f %%",
+                          static_cast<double>((param_ == kSendA ? tr.send_a : tr.send_b) * 100.0f));
+            return buf;
+        }
+    }
+
+    // An absolute controller position (0..1) on the focused parameter's range.
+    void set_unit(Ui& ui, float unit) {
+        model::Workspace& ws = ui.app().workspace();
+        model::Song s = ws.doc().song;
+        const double now = ui.app().time_s();
+        if (param_ >= kFx0) {
+            const int i = param_ - kFx0;
+            model::FxSlot* slot = fx_slot(s);
+            if (is_return() && i == model::kFxParams - 1) {
+                s.return_level[static_cast<std::size_t>(fx_sel_ - 2)] = unit_value(unit, 0.0f, 1.0f, false, 0.01f);
+                ws.set_song(s, "RETURN LEVEL", now);
+                return;
+            }
+            const model::FxParamInfo& info = model::fx_param(slot->type, i);
+            if (!*info.name) {
+                return;
+            }
+            float& x = slot->p[static_cast<std::size_t>(i)];
+            x = info.choices
+                    ? info.min + static_cast<float>(unit_index(unit, static_cast<int>(info.max - info.min) + 1))
+                    : unit_value(unit, info.min, info.max, false, info.step);
+            model::clamp_fx(*slot);
+            ws.set_song(s, std::string("FX ") + info.name, now);
+            return;
+        }
+        if (param_ >= kIns1 && (strip_ == kMaster || param_ <= kIns2)) {
+            fx_sel_ = param_ - kIns1;
+            model::FxSlot* slot = fx_slot(s);
+            const auto t = static_cast<model::FxType>(unit_index(unit, model::kFxTypes));
+            if (slot->type != t) {
+                *slot = model::make_fx(t);
+                if (is_return()) {
+                    slot->p[model::kFxParams - 1] = 1.0f;
+                }
+                ws.set_song(s, "FX TYPE");
+            }
+            return;
+        }
+        if (strip_ == kMaster) {
+            s.master_db = unit_value(unit, -60.0f, 6.0f, false, 0.5f);
+            ws.set_song(s, "MASTER", now);
+            return;
+        }
+        auto& tr = s.tracks[static_cast<std::size_t>(bank_ * kStrips + strip_)];
+        switch (param_) {
+        case kVolume:
+            tr.volume_db = unit_value(unit, -60.0f, 6.0f, false, 0.5f);
+            ws.set_song(s, "VOLUME", now);
+            break;
+        case kPan:
+            tr.pan = unit_value(unit, -1.0f, 1.0f, false, 0.01f);
+            ws.set_song(s, "PAN", now);
+            break;
+        case kMute:
+        case kSolo: { // a button or a switch: on from the middle up
+            bool& flag = param_ == kMute ? tr.mute : tr.solo;
+            if (flag != (unit >= 0.5f)) {
+                flag = unit >= 0.5f;
+                ws.set_song(s, param_ == kMute ? "MUTE" : "SOLO");
+            }
+            break;
+        }
+        case kSendA:
+        case kSendB:
+            (param_ == kSendA ? tr.send_a : tr.send_b) = unit_value(unit, 0.0f, 1.0f, false, 0.01f);
+            ws.set_song(s, "SEND", now);
+            break;
+        default:
+            break;
+        }
     }
 
     void change(Ui& ui, int dir, bool big) {

@@ -127,6 +127,40 @@ void Workspace::replace(Document doc) {
     take_before_.reset();
     ++revision_;
     saved_revision_ = revision_;
+    saved_outside_ = outside_;
+}
+
+std::vector<std::uint32_t> used_plugins(const Document& doc) {
+    std::vector<std::uint32_t> out;
+    auto add = [&](std::uint32_t uid) {
+        if (uid != 0 && std::find(out.begin(), out.end(), uid) == out.end()) {
+            out.push_back(uid);
+        }
+    };
+    for (const Instrument& inst : doc.instruments) {
+        if (inst.kind == InstrumentKind::Plugin) {
+            add(inst.plugin);
+        }
+    }
+    auto slots = [&](const auto& list) {
+        for (const FxSlot& s : list) {
+            if (s.type == FxType::Plugin) {
+                add(s.plugin);
+            }
+        }
+    };
+    for (const auto& t : doc.song.tracks) {
+        slots(t.inserts);
+    }
+    slots(doc.song.returns);
+    slots(doc.song.master_fx);
+    return out;
+}
+
+void prune_plugins(Document& doc) {
+    const auto used = used_plugins(doc);
+    std::erase_if(doc.plugins,
+                  [&](const PluginRef& p) { return std::find(used.begin(), used.end(), p.uid) == used.end(); });
 }
 
 std::optional<std::string> Workspace::undo() {

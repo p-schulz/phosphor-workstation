@@ -107,6 +107,20 @@ std::string Settings::to_json() const {
     for (const auto& i : midi.inputs) {
         inputs.push_back({{"name", i.name}, {"enabled", i.enabled}, {"channel", i.channel < 0 ? 0 : i.channel + 1}});
     }
+    json map = json::array();
+    for (const auto& m : midi.mappings) {
+        json e = {{"cc", m.cc},
+                  {"channel", m.channel < 0 ? 0 : m.channel + 1},
+                  {"mode", kCcModeNames[static_cast<std::size_t>(m.mode)]}};
+        if (!m.command.empty()) {
+            e["command"] = m.command;
+        } else {
+            e["page"] = m.page;
+            e["field"] = m.field;
+            e["at"] = m.at;
+        }
+        map.push_back(e);
+    }
     j["midi"] = {
         {"inputs", inputs},
         {"placement", kPlacements[static_cast<std::size_t>(midi.placement)]},
@@ -116,6 +130,7 @@ std::string Settings::to_json() const {
         {"keyjazzVelocity", midi.keyjazz_velocity},
         {"masterCc", midi.master_cc},
         {"masterCcChannel", midi.master_cc_channel < 0 ? 0 : midi.master_cc_channel + 1},
+        {"map", map},
     };
     j["disk"] = {{"folder", browse_folder}, {"projects", projects_folder}};
     j["keys"] = {{"pageModifier", page_modifier_name(page_modifier)}};
@@ -184,6 +199,29 @@ std::optional<Settings> Settings::from_json(std::string_view text, std::string* 
         c.keyjazz_velocity = std::clamp(m.value("keyjazzVelocity", c.keyjazz_velocity), 1, 127);
         c.master_cc = std::clamp(m.value("masterCc", c.master_cc), -1, 127);
         c.master_cc_channel = std::clamp(m.value("masterCcChannel", 0), 0, 16) - 1;
+        if (const auto map = m.find("map"); map != m.end() && map->is_array()) {
+            for (const auto& e : *map) {
+                if (!e.is_object() || c.mappings.size() >= kMaxMappings) {
+                    continue;
+                }
+                MidiMapping mm;
+                mm.cc = std::clamp(e.value("cc", 0), 0, 127);
+                mm.channel = std::clamp(e.value("channel", 0), 0, 16) - 1;
+                const int mode = index_of(kCcModeNames, e.value("mode", std::string{}));
+                mm.mode = mode >= 0 ? static_cast<CcMode>(mode) : CcMode::Absolute;
+                mm.command = e.value("command", std::string{});
+                mm.page = e.value("page", std::string{});
+                mm.field = e.value("field", std::string{});
+                if (const auto at = e.find("at"); at != e.end() && at->is_array()) {
+                    for (std::size_t k = 0; k < mm.at.size() && k < at->size(); ++k) {
+                        mm.at[k] = (*at)[k].is_number_integer() ? (*at)[k].get<int>() : 0;
+                    }
+                }
+                if (!mm.command.empty() || !mm.page.empty()) {
+                    c.mappings.push_back(mm);
+                }
+            }
+        }
     }
     if (const auto it = j.find("composer"); it != j.end() && it->is_object()) {
         s.follow = it->value("follow", true);

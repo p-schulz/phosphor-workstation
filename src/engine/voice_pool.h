@@ -64,6 +64,9 @@ public:
         strict_snes_ = snes;
     }
     int active_of(model::InstrumentKind kind) const noexcept;
+    // Page D's playhead: 0..1 through the sound of the newest sounding WAVETABLE, SAMPLER or SNES
+    // voice of instrument `slot`, or -1 when none plays.
+    float position_of(int slot, std::span<const SamplerBlock> blocks) const noexcept;
 
     // Calls fn(const void*) with the sample data or wave tables every sounding voice reads; stops
     // when fn returns false (the engine keeps those alive until no voice uses them).
@@ -138,8 +141,11 @@ private:
         return v.env * v.velocity;
     }
     void limit_kind(Kind kind, int max) noexcept;     // kill the oldest of `kind` until fewer than max
-    int gb_channel_for(model::GbChannel c) noexcept;  // STRICT GB channel, freeing it
+    // STRICT GB channel for a new note; `owner` is the voice still sounding on it (or null), which the
+    // new note takes over.
+    int gb_channel_for(model::GbChannel c, Voice*& owner) noexcept;
     Voice& start_voice(Kind kind, int slot, int note, float velocity, int bus) noexcept;
+    Voice& init_voice(Voice& v, Kind kind, int slot, int note, float velocity, int bus) noexcept;
 
     std::array<Voice, kMaxVoices> voices_{};
     int limit_ = 32;

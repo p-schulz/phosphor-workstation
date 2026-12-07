@@ -18,6 +18,14 @@ public:
     bool active() const { return brr_ != nullptr; }
     float level() const { return static_cast<float>(env_) / 2047.0f * velocity_; }
     const model::BrrSample* brr() const { return brr_; }
+    // 0..1 through the BRR sample (Page D's playhead): the block plus the sample within it
+    // (pitch counter bits 15..12, fullsnes "BRR Pitch").
+    float position() const noexcept {
+        const std::size_t frames = brr_ ? brr_->frames() : 0;
+        return frames > 0
+                   ? static_cast<float>(block_ * 16 + static_cast<int>(counter_ >> 12)) / static_cast<float>(frames)
+                   : 0.0f;
+    }
 
     // One 32 kHz sample. `prev_out` is the previous voice's output (pitch modulation), `noise` the
     // shared noise generator level (both 15-bit). Returns this voice's 15-bit output after the

@@ -430,7 +430,7 @@ std::optional<SmfImport> import_smf(const std::vector<std::uint8_t>& bytes, cons
     s.order.clear();
     for (std::size_t k = 0; k < chunks; ++k) {
         model::Pattern& p = s.patterns[k];
-        char name[16];
+        char name[32]; // "MIDI " + up to 20 digits: GCC 12 checks the worst case
         std::snprintf(name, sizeof name, "MIDI %02zu", k + 1);
         p.name = name;
         p.grid = model::Grid::Sixteenth;

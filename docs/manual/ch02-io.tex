@@ -1,0 +1,75 @@
+\chapter{Sound in, sound out}\label{ch:io}
+
+\section{The audio device}
+
+\pg{S} (Figure~\ref{fig:page-s}) chooses the output device, the sample rate and the buffer size,
+and holds the display settings: scaling, panel aspect, overscan, theme and the CRT look. The
+status line shows what the device actually granted.
+
+\screen{page-s}{\pg{S}, SETUP: display (top) and audio (bottom). \fld{DEVICE} and \fld{NEXT} pick
+the output; \fld{BUFFER} and \fld{RATE} set $B$ and $\fs$.}
+
+The buffer size $B$ is the main trade-off of real-time audio. The engine renders $B$ frames per
+callback, and the device plays them while the next block is computed, so the output lags the
+computation by roughly
+\begin{equation}\label{eq:latency}
+  t_\mathrm{out} \approx \frac{B\cdot P}{\fs},
+\end{equation}
+where $P$ is the number of periods the driver keeps queued (usually 2). At $48\kHz$, $B=128$ gives
+$2.7\ms$ per block. Smaller buffers mean a more direct feel and more work per second for the
+scheduler; when a block is not ready in time, the device plays silence---an \emph{xrun}, heard as
+a click. \pg{S} counts xruns and shows the CPU load as the fraction of the block time the engine
+needed.
+
+\section{MIDI input}
+
+\pg{3} (Figure~\ref{fig:page-3}) lists the MIDI inputs. Each can be switched on or off and limited
+to one channel; inputs that are unplugged and plugged in again are reopened by name.
+
+\screen{page-3}{\pg{3}, KEYBOARD CONTROL: inputs, input handling, and the latency report. The
+switch at the top right shows the OUT view (MIDI out) and the MAP view (Chapter~\ref{ch:learn}).}
+
+A MIDI message arrives at an arbitrary moment, while the audio thread renders in blocks. Its
+timestamp $t_e$ (taken by the MIDI callback, which does nothing else) has to be turned into a
+sample frame. \phos{} offers two placements:
+
+\begin{description}
+  \item[\fld{IMMEDIATE}] The event is rendered at the start of the block that picks it up. The
+    delay is between $0$ and $B/\fs$ and changes from note to note: low latency, some jitter.
+  \item[\fld{STABLE}] The event is placed at $t_e + B/\fs$, converted to a frame through a
+    delay-locked loop that tracks the sound card's clock. Every note has the same delay of one
+    block: no jitter, at the price of one block of latency.
+\end{description}
+
+For playing, \fld{IMMEDIATE} with a small buffer feels best; for recording tight rhythms,
+\fld{STABLE}. The \fld{LATENCY REPORT} measures what actually happens: average, minimum and
+maximum event-to-sound delay, the jitter, and a histogram from 0 to $6\ms$ in $0.25\ms$ bars.
+
+\paragraph{Velocity.} The incoming velocity $v\in[1,127]$ becomes a value $u\in(0,1]$ through the
+\fld{VELOCITY} curve:
+\begin{equation}\label{eq:velocity}
+  u_\mathrm{LINEAR} = \frac{v}{127},\qquad u_\mathrm{SOFT} = \sqrt{\frac{v}{127}},\qquad
+  u_\mathrm{HARD} = \Bigl(\frac{v}{127}\Bigr)^2,\qquad u_\mathrm{FIXED} = \frac{100}{127}.
+\end{equation}
+\fld{SOFT} lifts gentle playing, \fld{HARD} rewards a heavy touch. How much $u$ changes the
+loudness and the brightness of a sound is decided per instrument (\fld{VEL>AMP},
+\fld{VEL>CUT}, Chapter~\ref{ch:voice}).
+
+\paragraph{Pitch bend and controllers.} Pitch bend spans $\pm$\fld{BEND RANGE} semitones
+(default 2); CC~1 (mod wheel) adds vibrato, CC~64 is the sustain pedal. Any other controller can be
+\emph{learned} for any value on any page (Chapter~\ref{ch:learn}).
+
+\section{The computer keyboard}
+
+Without a MIDI keyboard, \pg{K} turns the computer keyboard into a two-octave piano
+(\emph{KEYJAZZ}, Figure~\ref{fig:page-k}): the row \key{Z}--\key{M} plays the white and black keys
+of one octave, \key{Q}--\key{P} the next; \key{[} and \key{]} shift the octave. \key{Mod}+\key{K}
+toggles KEYJAZZ from any page; while it is on, the command line takes no typing and \key{Esc}
+switches it off.
+
+\screen{page-k}{\pg{K}, VIRTUAL KEYBOARD: held notes light up, from KEYJAZZ and MIDI alike.}
+
+\section*{Summary}
+Latency is about $BP/\fs$; the buffer size trades directness for safety against xruns. MIDI events
+are placed either at the next block (\fld{IMMEDIATE}: low latency, jitter) or exactly one block
+after their timestamp (\fld{STABLE}: constant latency). \pg{3} measures the result.

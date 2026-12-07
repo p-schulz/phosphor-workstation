@@ -92,7 +92,7 @@ TEST_CASE("CYCLE slices start every row at a rising zero crossing", "[slices]") 
         const auto sl = slices::from_sample(*sample, 0, sample->frames, period, slices::SampleView::Cycle);
         for (std::size_t k = 0; k < 128; ++k) {
             INFO("row " << k);
-            const float amp = static_cast<float>(0.1 + 0.9 * k / 127.0);
+            const float amp = static_cast<float>(0.1 + 0.9 * static_cast<double>(k) / 127.0);
             CHECK(std::fabs(sl.rows[k][0]) < 0.03f);
             CHECK(sl.rows[k][32] == Approx(amp).margin(0.06)); // a quarter period in: the peak
             CHECK(sl.rows[k][96] == Approx(-amp).margin(0.06));

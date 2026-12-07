@@ -1,0 +1,95 @@
+\chapter{Sequencing}\label{ch:seq}
+
+\section{Song structure}
+
+A \phos{} song is built from three layers:
+\begin{description}
+  \item[Patterns] (up to 64) hold the notes of all 16 \emph{tracks} for a number of \fld{STEPS} of
+    a \fld{GRID} (1/4 to 1/64, also triplets). A note has a start, a length, a pitch and a velocity,
+    stored in ticks at 960~PPQ (Section~\ref{sec:time}).
+  \item[Sections] \fld{A}--\fld{Z} name a pattern and carry the tempo, the time signature and a
+    repeat count.
+  \item[The song order] is a list of up to 128 section letters.
+\end{description}
+\fld{MODE} \fld{PATTERN} loops the current section while you work on it; \fld{MODE} \fld{SONG} plays
+the order once. The 16 tracks, labelled \fld{1}--\fld{8} and \fld{A}--\fld{H}, each play one
+instrument (the current track decides which instrument the keyboard plays), a \fld{LOOPS} lane
+(Chapter~\ref{ch:loops}), or an external synthesizer through MIDI out.
+
+\section{The real-time composer}
+
+\pg{R} (Figure~\ref{fig:page-r}) is the sequencer on one screen: the section header, the grid of
+16 lanes, the transport and the song order.
+
+\screen{page-r}{\pg{R}, REAL-TIME COMPOSER with GB ADVENTURE: header (section, pattern, steps,
+grid, tempo, signature, swing, mode, metronome, quantise, repeats), the note grid with one lane per
+track, transport, and the song order at the bottom.}
+
+\paragraph{Entering notes.} In the grid, the cursor keys move by step and lane; \key{Enter} or the
+pen sets or removes a note; \key{+}/\key{$-$} change its pitch, with \key{Shift} by octaves. The
+line below the grid shows the note under the cursor.
+
+\paragraph{Recording.} \cmd{REC} (or the \fld{REC} button) records what you play into the current
+track, after a \fld{CNT} count-in of 0--2 bars with the metronome. \fld{QUANT} moves the recorded
+notes onto a grid.
+
+\paragraph{Commands.} \cmd{PLAY}, \cmd{STOP}, \cmd{CONTINUE}; \cmd{TEMPO 96.5}, \cmd{TAP} (tap tempo),
+\cmd{SIG 6/8}, \cmd{SWING 58 1/16}; \cmd{TRACK C} selects a track and its instrument;
+\cmd{MODE SONG}. \key{Space} starts and stops from anywhere.
+
+\section{Swing}
+
+Swing delays every second step of a grid. With grid $g$ ticks and swing $p$\,\% ($50 = $ straight),
+the pair of steps $[0,2g)$ is split at $\sigma = 2g\,p/100$ instead of $g$: a tick at position
+$\pi$ within the pair moves to
+\begin{equation}\label{eq:swing}
+  \pi' = \begin{cases}
+    \pi\,\dfrac{\sigma}{g}, & \pi < g,\\[2mm]
+    \sigma + (\pi-g)\,\dfrac{2g-\sigma}{g}, & \pi \ge g,
+  \end{cases}
+\end{equation}
+a piecewise linear map that stretches the first half and compresses the second
+(Figure~\ref{fig:swing}). Because it maps every tick, not only grid steps, note lengths and
+automation are swung consistently. Each track opts in with its \fld{W} flag; 66\,\% is the
+triplet feel.
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.55\textwidth,height=0.45\textwidth,xlabel={tick in a pair of 1/16 steps},ylabel={swung tick},
+    xmin=0,xmax=480,ymin=0,ymax=480,xtick={0,240,480},ytick={0,120,160,180,240,480},
+    legend pos=north west,legend style={font=\small}]
+  \addplot table[x=tick,y=s50]{data/swing.dat}; \addlegendentry{50\,\%}
+  \addplot table[x=tick,y=s58]{data/swing.dat}; \addlegendentry{58\,\%}
+  \addplot table[x=tick,y=s66]{data/swing.dat}; \addlegendentry{66\,\%}
+  \addplot table[x=tick,y=s75]{data/swing.dat}; \addlegendentry{75\,\%}
+\end{axis}
+\end{tikzpicture}
+\caption{The swing map (\ref{eq:swing}) on a 1/16 grid ($g=240$ ticks): the off-beat at 240 moves
+to $\sigma$.}\label{fig:swing}
+\end{figure}
+
+\section{From ticks to samples}
+
+When playback starts, the song is \emph{compiled}: every note of every pass becomes an event with
+an absolute tick, swing applied, and the engine converts ticks to frames with
+(\ref{eq:frame-of-tick}). Within a block, the engine splits its rendering at every event, so a note
+starts on its exact sample, not on a block boundary. Every section plays at its own tempo.
+
+\section{Automation and MIDI out}
+
+\cmd{PR AUTO 74} replaces the note grid by a controller lane of the current track: one bar per
+step, drawn with the pen. CC~7 (volume) and CC~11 (expression) multiply into the track level, CC~10
+moves its pan; other controllers go to MIDI out with the track. In the OUT view of \pg{3}
+(Figure~\ref{fig:page-3-out}) each track can play its own instrument (\fld{INT}), an external
+synthesizer on a port and channel (\fld{EXT}), or both. MIDI clock and song position can be sent
+too, and \fld{LATENCY COMP} sends the MIDI later by the audio output latency, so that an external
+synthesizer and the internal sound arrive together; \fld{OFFSET MS} adds a manual correction.
+
+\screen{page-3-out}{\pg{3}, OUT view: MIDI outputs, clock, THRU and offset, and the destination of
+every track.}
+
+\section*{Summary}
+Patterns hold notes in ticks; sections give them tempo and metre; the order arranges sections. The
+swing map (\ref{eq:swing}) bends whole pairs of steps. A compiled song turns ticks into exact sample
+frames, and notes start sample-accurately within a block. Automation lanes and MIDI out extend the
+tracks beyond the internal instruments.

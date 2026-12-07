@@ -1,0 +1,237 @@
+\chapter{Chip voices}\label{ch:chips}
+
+\pg{C} (Figures~\ref{fig:page-c-gb} and~\ref{fig:page-c-snes}) edits two kinds of instruments that
+reproduce the sound chips of two games consoles: the four-channel APU of the Nintendo Game Boy
+(\fld{GB}) and the S-DSP of the Super Nintendo (\fld{SNES}). Both are built from the published
+hardware documentation---Pan Docs~\cite{pandocs} and fullsnes~\cite{fullsnes}---not from emulator
+code. Where the hardware has a quirk that shapes its sound, \phos{} reproduces it; where the
+quirk is only a limitation, it can be switched off.
+
+\section{The Game Boy}
+
+\screen{page-c-gb}{\pg{C}, GB view: channel settings, the 32-step wave RAM, and a 60~Hz macro lane
+(here the volume macro of the LEAD of GB ADVENTURE).}
+
+\subsection{Channels and pitch}
+
+The Game Boy has two pulse channels, a wave channel and a noise channel. Each GB instrument plays
+one of them (\fld{CH}). Pitch is set through an 11-bit period register $P$; the resulting
+frequencies are
+\begin{equation}\label{eq:gb-period}
+\begin{gathered}
+  f_\mathrm{pulse} = \frac{131072}{2048-P}\Hz,\qquad
+  f_\mathrm{wave} = \frac{65536}{2048-P}\Hz,\\[1mm]
+  f_\mathrm{noise\,clock} = \frac{262144}{r\cdot 2^{\,s}}\Hz \quad(\text{divider } r=0 \text{ counts as } \tfrac12).
+\end{gathered}
+\end{equation}
+With \fld{QUANT} on, a note takes the nearest period, and with it the slightly wrong tuning of the
+real hardware, worst in the top octaves; off, the frequency is exact.
+
+\subsection{Waveforms}
+
+A pulse channel steps through an 8-step duty pattern (Figure~\ref{fig:gb-duty}): 12.5, 25, 50 or
+75\,\% high (\fld{DUTY}). The wave channel plays 32 four-bit samples from wave RAM, drawn on the
+grid of \pg{C}; \fld{WAVE LVL} shifts them right by 0, 1 or 2 bits (100, 50, 25\,\%). The noise
+channel is a linear-feedback shift register: each clock computes
+\begin{equation}\label{eq:lfsr}
+  b = \lnot\,(x_0 \oplus x_1),\qquad x \leftarrow (x \gg 1)\ \text{with}\ b\ \text{in bit 15 (and bit 7 in short mode)},
+\end{equation}
+and outputs bit~0: a pseudo-random sequence with period $2^{15}-1$, or 127 with \fld{NOISE}
+\fld{7-BIT}, whose repetition is heard as a pitched buzz.
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=1 by 4,vertical sep=3mm,xticklabels at=edge bottom},
+    width=0.7\textwidth,height=2.6cm,xmin=0,xmax=16,ymin=-0.2,ymax=1.3,ytick={0,1},grid=none,
+    xtick={0,4,8,12,16},xlabel={step}]
+  \nextgroupplot \addplot[const plot] table[x=step,y=d0]{data/gb_duty.dat}; \node[lbl,anchor=east] at (axis cs:15.8,0.6) {12.5\,\%};
+  \nextgroupplot \addplot[const plot] table[x=step,y=d1]{data/gb_duty.dat}; \node[lbl,anchor=east] at (axis cs:15.8,0.6) {25\,\%};
+  \nextgroupplot \addplot[const plot] table[x=step,y=d2]{data/gb_duty.dat}; \node[lbl,anchor=east] at (axis cs:15.8,0.6) {50\,\%};
+  \nextgroupplot \addplot[const plot] table[x=step,y=d3]{data/gb_duty.dat}; \node[lbl,anchor=east] at (axis cs:15.8,0.6) {75\,\%};
+\end{groupplot}
+\end{tikzpicture}
+\caption{The four duty patterns of the pulse channels, two periods of 8 steps each.}\label{fig:gb-duty}
+\end{figure}
+
+\subsection{Envelope, length, sweep and the frame sequencer}
+
+Volume, length and sweep are clocked by the \emph{frame sequencer} at $512\Hz$: the length counter
+at $256\Hz$ (\fld{LEN} $\times\frac1{256}$\,s), the frequency sweep of pulse channel 1 at
+$128\Hz$, the volume envelope at $64\Hz$: every \fld{PACE} ticks the 4-bit volume moves one step
+up or down. A sound driver of the time added its own \emph{macros} at the $60\Hz$ frame rate of
+the display, and so does \phos: lanes for \fld{VOL}, \fld{DUTY}, \fld{ARP} (semitone offsets),
+\fld{PITCH} and \fld{WAVE}, each a sequence of values with an optional \fld{LOOP} and a
+\fld{REL}ease point where playback continues after key-off. Vibrato (\fld{VIB}, \fld{SPD},
+\fld{DLY}) and portamento (\fld{PORTA}) are driver effects too.
+
+\subsection{From four bits to an analog signal}
+
+The channel output is a number $d\in\{0,\ldots,15\}$. The DAC turns it into a voltage, $d/15$
+here; the change happens at an exact moment between two samples, and is inserted as a
+band-limited step (a BLEP), so the waveforms do not alias. \fld{RAW} uses plain steps instead,
+with all the aliasing of a naive oscillator.
+
+On the real console the four channels then pass a capacitor in series with the output: a
+high-pass filter. Pan Docs gives its behaviour per $4.194304\,\mathrm{MHz}$ clock as
+``\textit{out = in $-$ capacitor; capacitor = in $-$ out $\cdot$ charge factor}'' with a factor of
+$0.999958$. At the sample rate this is
+\begin{equation}\label{eq:dmg-hp}
+  y[n] = x[n] - c[n],\qquad c[n+1] = x[n] - \kappa\,y[n],\qquad \kappa = 0.999958^{\,4194304/\fs}.
+\end{equation}
+Substituting $y$ into the second equation gives $c[n+1] = (1-\kappa)x[n] + \kappa c[n]$, and in the
+$z$ domain
+\begin{equation}\label{eq:dmg-hz}
+  H(z) = \frac{1-z^{-1}}{1-\kappa z^{-1}} :
+\end{equation}
+a DC blocker, a zero at DC and a pole just inside the unit circle. At $48\kHz$, $\kappa\approx
+0.99634$ and the $-3\dB$ point lies near $(1-\kappa)\fs/2\pi \approx 28\Hz$ (Figure~\ref{fig:dmg-hp}).
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.62\textwidth,height=0.36\textwidth,xmode=log,log basis x=10,xlabel={$f$ / Hz},
+    ylabel={$|H|$ / dB},xmin=1,xmax=2000,ymin=-40,ymax=3,xtick={1,10,100,1000},xticklabels={1,10,100,1k}]
+  \addplot table[x=f,y=mag]{data/gb_hp.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{The output high-pass of the Game Boy (\ref{eq:dmg-hz}) at $\fs=48\kHz$.}\label{fig:dmg-hp}
+\end{figure}
+
+\subsection{Why a Game Boy note must end slowly}
+
+A pulse wave of duty $\delta$ and volume $d$ has the mean $\delta d/15$. In the sustain the
+capacitor has charged to that mean, and the output swings around zero. At key-off the channel
+stops, $x$ falls to zero, and the output becomes $y=-c$: a negative offset that then decays as
+$c[n]=c_0\kappa^n$ with a time constant of $1/(1-\kappa)$ samples, about $5.7\ms$ at $48\kHz$
+(Figure~\ref{fig:gb-keyoff}). This tail is part of the sound of the hardware. A voice that stops
+computing as soon as the channel is silent cuts it off at a large value---an audible click at the
+end of every note. \phos's GB voice therefore keeps running until the capacitor has discharged
+below $10^{-4}$, i.e.\ for $\ln(10^{-4}/c_0)/\ln\kappa$ samples, roughly $50\ms$. In
+\fld{STRICT GB} mode (one voice per hardware channel) a new note takes over the channel's voice and
+keeps the capacitor, as the hardware does.
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}
+\begin{axis}[phos,height=0.34\textwidth,xlabel={$t$ / ms},ylabel={output},xmin=20,xmax=140,ymin=-0.6,ymax=0.6]
+  \addplot[black,thin] table[x=ms,y=out]{data/gb_keyoff.dat};
+  \draw[dashed,gray] (axis cs:40,-0.6) -- (axis cs:40,0.6);
+  \node[lbl,anchor=west] at (axis cs:41,0.5) {key-off};
+\end{axis}
+\end{tikzpicture}
+\caption{A 50\,\% pulse (A3) through \phos's GB voice, key released at $40\ms$. The output jumps
+to $-c$ and decays with the capacitor; the voice ends only when the tail is below $-80\dB$.}\label{fig:gb-keyoff}
+\end{figure}
+
+\paragraph{STRICT and FREE.} \fld{STRICT GB} limits the instrument to the hardware: two pulse
+channels, one wave, one noise, one note per channel. Off, every note gets its own voice.
+
+\section{The Super Nintendo}
+
+\screen{page-c-snes}{\pg{C}, SNES view: sample rate and loop alignment, envelope (ADSR or GAIN)
+with its curve, voice settings, the song-wide echo with its 8-tap FIR, and the 64~KiB ARAM
+budget.}
+
+\subsection{BRR: four bits per sample}
+
+The S-DSP plays samples from 64~KiB of audio RAM (ARAM) in a compressed format, BRR. A block of 9
+bytes holds 16 samples: one header byte (a shift $s\in0\ldots12$, a filter $f\in0\ldots3$, and the
+loop and end flags) and 16 signed 4-bit \emph{nibbles} $e[n]$. The decoder computes
+\begin{equation}\label{eq:brr}
+  y[n] = \mathrm{clip}_{15}\!\left(\frac{e[n]\cdot 2^{s}}{2} + p_f\bigl(y[n-1],y[n-2]\bigr)\right),
+\end{equation}
+with the prediction filters
+\begin{equation}\label{eq:brr-filters}
+  p_0 = 0,\quad p_1 = \tfrac{15}{16}y_1,\quad
+  p_2 = \tfrac{61}{32}y_1 - \tfrac{15}{16}y_2,\quad
+  p_3 = \tfrac{115}{64}y_1 - \tfrac{13}{16}y_2 .
+\end{equation}
+Seen as a filter, (\ref{eq:brr}) is the recursion $y = e' + a_1 y_1 + a_2 y_2$: the quantised
+residual is passed through $1/(1-a_1z^{-1}-a_2z^{-2})$. For smooth signals the residual is small
+and four bits suffice; and the quantisation noise is shaped by the same response
+(Figure~\ref{fig:brr-filters}), pushed towards low frequencies where the signal masks it. Filter 0
+stores the samples directly---fine for noise, coarse for anything loud and smooth.
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}
+\begin{axis}[phos,height=0.36\textwidth,xlabel={$f$ / kHz (at 32 kHz)},ylabel={$|1/A(z)|$ / dB},
+    xmin=0,xmax=16000,ymin=-12,ymax=36,xtick={0,4000,8000,12000,16000},xticklabels={0,4,8,12,16},
+    legend pos=north east,legend style={font=\small}]
+  \addplot table[x=f,y=f1]{data/brr_filters.dat}; \addlegendentry{filter 1}
+  \addplot table[x=f,y=f2]{data/brr_filters.dat}; \addlegendentry{filter 2}
+  \addplot table[x=f,y=f3]{data/brr_filters.dat}; \addlegendentry{filter 3}
+\end{axis}
+\end{tikzpicture}
+\caption{The BRR prediction filters (\ref{eq:brr-filters}) as recursive decoders: the shape the
+4-bit residual and its quantisation noise are given.}\label{fig:brr-filters}
+\end{figure}
+
+\subsection{The encoder}
+
+\phos{} converts a sample to BRR when the instrument becomes \fld{SNES} or its \fld{RATE} changes:
+resample to the BRR rate (8--32~kHz), then encode block by block, trying every shift and filter
+against the running decoder state and keeping the pair with the smallest squared error. For each
+sample the nibble is chosen by rounding, and its neighbours are tried where clipping makes the
+rounded one worse.
+
+Loops need care. A BRR loop jumps from the last block back to the loop block, and the decoder's
+history $y_1,y_2$ at that moment comes from the \emph{end} of the sample, not from the block before
+the loop. A filter that predicts from a different history than the encoder assumed decodes the loop
+start wrongly, once per pass. The textbook remedy is filter 0 at the loop start, which has no
+history---and, for a loud tone, stores 16 samples in steps of up to 2048: a burst of noise on every
+pass. \phos's encoder instead encodes the loop for \emph{both} histories at once: from the loop
+block on, each candidate is decoded along two paths (entered from before, and looped back from the
+end), and the error summed over both is minimised. The loop-back history depends on the encoding of
+the end, so the process is repeated until it no longer changes. The loop start keeps its predicting
+filter, at about half the error of filter 0 in the worst case and without the periodic click.
+
+\fld{ALIGN} resamples the loop so that its length is a whole number of 16-sample blocks: the rate
+is scaled by $16\lfloor L/16\rceil / L$ for a loop of $L$ samples, and the loop start is moved onto
+a block boundary by a few samples of silence in front.
+
+\subsection{Pitch and interpolation}
+
+A voice steps through the sample with a 14-bit pitch register,
+\begin{equation}\label{eq:snes-pitch}
+  P = \mathrm{round}\!\left(4096\;\frac{f_\mathrm{BRR}}{32000}\;2^{\,(m-m_0)/12+c/1200}\right),\qquad P\le \mathrm{3FFF_{16}},
+\end{equation}
+added to a counter at $32\kHz$; bits 12--15 of the counter select the sample, bits 4--11 the
+interpolation position $i$. The output is a 4-point Gaussian interpolation from a 512-entry table
+$g$,
+\begin{equation}
+  y = \bigl(g_{255-i}\,x_{-3} + g_{511-i}\,x_{-2} + g_{256+i}\,x_{-1} + g_{i}\,x_0\bigr)/2048,
+\end{equation}
+a smooth low-pass kernel (Figure~\ref{fig:gauss}) that gives the console its soft, slightly muffled
+sound. With \fld{PMOD} the previous voice's output modulates $P$.
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.6\textwidth,height=0.34\textwidth,xlabel={distance / samples},ylabel={weight},
+    xmin=-2,xmax=2,ymin=0,ymax=0.7]
+  \addplot table[x=x,y=w]{data/gauss.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{The S-DSP's Gaussian interpolation kernel, from its table (fullsnes).}\label{fig:gauss}
+\end{figure}
+
+\subsection{Envelope and echo}
+
+The S-DSP's \fld{ADSR} is defined by rates from a table of 32 periods (samples at $32\kHz$ per
+step): the attack adds $\frac{32}{2048}$ of full scale per step, decay and sustain multiply by
+$1-\frac{1}{256}$ per step (an exponential), the sustain level boundary is
+$(\mathrm{SL}+1)/8$, and the release subtracts $\frac{8}{2048}$ per sample, ending a note in at
+most $8\ms$. \fld{GAIN} replaces the ADSR with a direct level or a linear or bent ramp.
+
+The echo is song-wide, like the single echo unit of the chip: a delay of
+$\mathrm{EDL}\times16\ms$ in ARAM ($2\,\mathrm{KiB}$ per EDL step), an 8-tap FIR filter in its
+feedback path with signed 8-bit coefficients, feedback \fld{EFB} and output level \fld{EVOL}. The
+FIR is drawn as eight faders; its taps shape the colour of every repeat. All SNES voices are mixed at
+$32\kHz$ and resampled into the master as one bus. The \fld{ARAM} bar adds up the BRR data of all
+SNES instruments, the echo buffer and $8\,\mathrm{KiB}$ for a sound driver: over $64\,\mathrm{KiB}$
+the song could not run on the console.
+
+\section*{Summary}
+The Game Boy channels are reproduced from their registers (\ref{eq:gb-period}), duty patterns, LFSR
+(\ref{eq:lfsr}) and frame sequencer, with band-limited DAC steps and the output high-pass
+(\ref{eq:dmg-hz}), whose discharge tail a voice must play out. The SNES voice decodes BRR
+(\ref{eq:brr}) with its prediction filters, steps by the pitch register (\ref{eq:snes-pitch}),
+interpolates with the Gaussian kernel and feeds the shared echo. The BRR encoder optimises loops for
+both decoder histories.

@@ -1,5 +1,7 @@
 #include "seq/sequencer.h"
 
+#include <algorithm>
+
 namespace phos::seq {
 
 int Sequencer::section_for_step(const CompiledSong& s, int step) const {

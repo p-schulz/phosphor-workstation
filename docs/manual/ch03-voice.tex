@@ -1,0 +1,199 @@
+\chapter{Instruments and the voice}\label{ch:voice}
+
+\section{Instruments, voices, tracks}
+
+A project has 16 \emph{instruments}. An instrument is a sound definition of one of six kinds:
+
+\begin{center}\small
+\begin{tabular}{lll}
+\toprule Kind & Sound source & Pages \\\midrule
+\fld{SAMPLER} & a recorded sample, pitched and looped & 2, 7, 8 \\
+\fld{WAVE} & a wavetable of up to 128 single-cycle segments & 4, 6, 0, D, 7 \\
+\fld{SYNTH} & two band-limited oscillators, sub, noise, unison, LFO & 5, 7 \\
+\fld{DRUM} & 16 synthesised drum pads & 5 \\
+\fld{GB} & a Game Boy sound channel & C \\
+\fld{SNES} & a Super Nintendo voice playing a BRR sample & C \\\bottomrule
+\end{tabular}
+\end{center}
+
+\cmd{INST n} selects instrument $n$; \cmd{KIND SYNTH} (etc.) turns the current one into a fresh
+instrument of that kind. A \emph{voice} is one sounding note of an instrument. Voices come from a
+pool of 32 (the \emph{polyphony}); when all are busy, a new note takes the oldest voice that is
+already released, or else the quietest one. A \emph{track} (Chapter~\ref{ch:seq}) plays one
+instrument and feeds one mixer strip.
+
+\section{The voice chain}
+
+The \fld{WAVE} and \fld{SYNTH} kinds, and the sampler, end in the same chain of filter, amplifier
+envelope, gain and pan (Figure~\ref{fig:chain}). Its parameters are on \pg{7}
+(Figure~\ref{fig:page-7}).
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}
+  \node (x) {$x$};
+  \node[block,right=8mm of x] (f) {SVF};
+  \node[block,above=7mm of f] (fe) {filter env};
+  \node[block,minimum width=6mm,right=12mm of f] (m) {$\times$};
+  \node[block,above=7mm of m] (ae) {amp env};
+  \node[gain,right=8mm of m] (g) {$g$};
+  \node[node,right=8mm of g] (p) {};
+  \node[gain,right=10mm of p,yshift=6mm] (gl) {$g_L$};
+  \node[gain,right=10mm of p,yshift=-6mm] (gr) {$g_R$};
+  \node[right=6mm of gl] (yl) {$y_L$};
+  \node[right=6mm of gr] (yr) {$y_R$};
+  \draw[sig] (x) -- (f);
+  \draw[sig] (fe) -- node[lbl,right]{$\fc(t)$} (f);
+  \draw[sig] (f) -- (m);
+  \draw[sig] (ae) -- node[lbl,right]{$a(t)$} (m);
+  \draw[sig] (m) -- (g);
+  \draw[thick] (g) -- (p);
+  \draw[sig] (p) |- (gl);
+  \draw[sig] (p) |- (gr);
+  \draw[sig] (gl) -- (yl);
+  \draw[sig] (gr) -- (yr);
+\end{tikzpicture}
+\caption{The voice chain: the source $x$ through the state-variable filter (Chapter~\ref{ch:svf}),
+times the amplifier envelope, the level gain $g$ and the pan gains.}\label{fig:chain}
+\end{figure}
+
+\screen{page-7}{\pg{7}, CONTROL PARAMETERS of the E.PIANO of the example project VAPOR PLAZA:
+sound, amplifier envelope and loop points, filter and filter envelope, with the two envelope
+shapes drawn below.}
+
+Parameters are read once per \emph{chunk} of 32 samples (0.67~ms at $48\kHz$): the filter
+coefficients, the gains and the pan. Envelopes and the filter run per sample.
+
+\section{Envelopes}\label{sec:adsr}
+
+Each voice has two ADSR envelopes, one for the amplifier and one for the filter cutoff. Their
+segments are shaped like the discharge of a capacitor, as in analogue synthesizers, except the
+attack, which is a straight line:
+\begin{align}
+  \text{attack:}\quad & \ell[n] = \ell[n-1] + \frac{1}{A\fs}, \quad\text{until } \ell = 1, \label{eq:attack}\\
+  \text{decay:}\quad & \ell[n] = S + \bigl(\ell[n-1]-S\bigr)\,c_D, \label{eq:decay}\\
+  \text{release:}\quad & \ell[n] = \ell[n-1]\,c_R, \label{eq:release}
+\end{align}
+with $A$ the attack time, $S$ the sustain level and the coefficients
+\begin{equation}\label{eq:env-coef}
+  c = \exp\!\left(\frac{\ln 10^{-4}}{t\,\fs}\right),
+\end{equation}
+chosen so that a segment covers $-80\dB$ ($10^{-4}$) of its distance in its nominal time $t$.
+That is the meaning of \fld{DECAY MS} and \fld{RELEASE MS}: the time until the remaining distance is
+inaudible, not a time constant. The voice ends when the release falls below $10^{-4}$.
+Figure~\ref{fig:adsr} shows one note.
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1,horizontal sep=18mm},width=0.47\textwidth,height=0.36\textwidth,
+    xlabel={$t$ / ms},xmin=0,xmax=1000]
+  \nextgroupplot[ylabel={level},ymin=0,ymax=1.05]
+    \addplot table[x=ms,y=level]{data/adsr.dat};
+    \draw[dashed,gray] (axis cs:400,0) -- (axis cs:400,1.05);
+  \nextgroupplot[ylabel={level / dB},ymin=-90,ymax=3]
+    \addplot table[x=ms,y=db]{data/adsr.dat};
+    \draw[dashed,gray] (axis cs:400,-90) -- (axis cs:400,3);
+\end{groupplot}
+\end{tikzpicture}
+\caption{The \phos{} ADSR with $A=20\ms$, $D=150\ms$, $S=50\,\%$, $R=300\ms$, key released at
+$400\ms$ (dashed). Left linear, right in decibels: the exponential segments become straight lines,
+and the release reaches $-80\dB$ after exactly $300\ms$.}\label{fig:adsr}
+\end{figure}
+
+\section{Level, velocity and pan}
+
+The gain of a voice combines the instrument level \fld{VOLUME DB} and the velocity value $u$ of
+(\ref{eq:velocity}), weighted by \fld{VEL>AMP} $=V_a\in[0,1]$:
+\begin{equation}\label{eq:voice-gain}
+  g = \bigl(1 - V_a + V_a\,u\bigr)\cdot 10^{\,\mathrm{VOLUME}/20}.
+\end{equation}
+With $V_a=0$ every note is equally loud; with $V_a=1$ the loudness follows the velocity fully.
+
+\fld{PAN} $p\in[-1,1]$ uses a constant-power law normalised to unity in the centre:
+\begin{equation}\label{eq:pan}
+  \theta = (p+1)\frac{\pi}{4},\qquad g_L = \sqrt2\cos\theta,\qquad g_R = \sqrt2\sin\theta .
+\end{equation}
+The total power $g_L^2+g_R^2=2$ does not depend on $p$, so a sound keeps its loudness while it
+moves; a sound panned hard left is $\sqrt2$ ($+3\dB$) louder in its channel than in the centre
+(Figure~\ref{fig:pan}).
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.6\textwidth,height=0.36\textwidth,xlabel={pan $p$},ylabel={gain},xmin=-1,xmax=1,ymin=0,ymax=1.5,
+    legend pos=south east,legend style={font=\small}]
+  \addplot table[x=pan,y=left]{data/pan.dat}; \addlegendentry{$g_L$}
+  \addplot table[x=pan,y=right]{data/pan.dat}; \addlegendentry{$g_R$}
+\end{axis}
+\end{tikzpicture}
+\caption{The constant-power pan law (\ref{eq:pan}).}\label{fig:pan}
+\end{figure}
+
+\section{The sampler}\label{sec:sampler}
+
+A \fld{SAMPLER} instrument plays a recording. \pg{2} (DISK CONTROL) browses folders and imports
+WAV, AIFF, FLAC, MP3 and Ogg files into the current instrument (\key{A} auditions a file first);
+\cmd{IMPORT <path>} does the same from the command line. The sample is resampled to the engine
+rate on import, and its root note is taken from the file name when it contains one
+(\texttt{piano\_C3.wav}).
+
+\subsection{Pitch}
+
+A note $m$ plays the sample, recorded at rate $f_\mathrm{smp}$ with root note $m_0$ and fine tune
+$c$ cents, with the position increment
+\begin{equation}\label{eq:sampler-step}
+  \Delta = \frac{f_\mathrm{smp}}{\fs}\;2^{\,(m-m_0)/12 \,+\, c/1200}
+\end{equation}
+samples per output frame. The position $\phi$ is therefore fractional, and the sample has to be
+\emph{interpolated} between its stored points. \fld{INTERP} offers three ways:
+
+\begin{description}
+  \item[\fld{DROP}] the nearest earlier sample: the hard, aliased sound of early samplers.
+  \item[\fld{LIN}] linear: $y = x_0 + \alpha(x_1-x_0)$ with $\alpha$ the fractional part of $\phi$.
+  \item[\fld{HERM}] 4-point, 3rd-order Hermite in the Catmull--Rom form~\cite{desoras}:
+\begin{equation}\label{eq:hermite}
+\begin{gathered}
+  c_1 = \tfrac12 (x_1 - x_{-1}),\quad c_2 = x_{-1} - \tfrac52 x_0 + 2x_1 - \tfrac12 x_2,\quad
+  c_3 = \tfrac12(x_2 - x_{-1}) + \tfrac32(x_0 - x_1),\\
+  y = \bigl((c_3\alpha + c_2)\alpha + c_1\bigr)\alpha + x_0 .
+\end{gathered}
+\end{equation}
+\end{description}
+
+An interpolator is a filter whose response depends on $\alpha$; it is worst halfway between two
+samples, $\alpha=\tfrac12$. There linear interpolation averages two neighbours,
+$H(\omega)=\cos\frac\omega2$, while (\ref{eq:hermite}) has the taps
+$\bigl(-\tfrac1{16},\tfrac9{16},\tfrac9{16},-\tfrac1{16}\bigr)$ and
+$H(\omega) = \tfrac98\cos\frac\omega2 - \tfrac18\cos\frac{3\omega}2$. Figure~\ref{fig:interp}
+shows the difference: Hermite keeps the treble up to about a third of the sample rate.
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.62\textwidth,height=0.38\textwidth,xlabel={frequency / Nyquist},ylabel={$|H|$ / dB},
+    xmin=0,xmax=1,ymin=-24,ymax=2,legend pos=south west,legend style={font=\small}]
+  \addplot table[x=f,y=linear]{data/interp.dat}; \addlegendentry{\fld{LIN}}
+  \addplot table[x=f,y=hermite]{data/interp.dat}; \addlegendentry{\fld{HERM}}
+\end{axis}
+\end{tikzpicture}
+\caption{Magnitude response of the interpolators at the fractional position $\alpha=\frac12$.}\label{fig:interp}
+\end{figure}
+
+\subsection{Loops and the sample editor}
+
+\fld{LOOP} \fld{FWD} jumps from the loop end back to the loop start for as long as the key is held
+and through the release; \fld{PING} reflects at both ends, so the loop plays forwards and backwards
+and needs no matching ends. \pg{8} (Figure~\ref{fig:page-8}) edits the sample itself: select a range
+with the light pen, then trim, fade, normalise, reverse or cross-fade the loop so that its end
+flows into its start. The loop points also appear in seconds on \pg{7}
+(Figure~\ref{fig:page-7-sample}).
+
+\screen{page-8}{\pg{8}, SOUND SAMPLING: the waveform (minimum/maximum and RMS per column), the
+selection band and the dotted loop markers.}
+
+\screen{page-7-sample}{\pg{7} with a looped sample: \fld{LOOP START}, \fld{LOOP END} and
+\fld{LOOP LEN} in seconds.}
+
+\section*{Summary}
+Sixteen instruments of six kinds feed a pool of 32 voices. A voice runs filter, envelope, gain
+(\ref{eq:voice-gain}) and constant-power pan (\ref{eq:pan}). Envelope segments are exponential and
+reach $-80\dB$ of their distance in their nominal time (\ref{eq:env-coef}). The sampler steps
+through its sample by (\ref{eq:sampler-step}) and interpolates with \fld{DROP}, \fld{LIN} or
+4-point Hermite (\ref{eq:hermite}).

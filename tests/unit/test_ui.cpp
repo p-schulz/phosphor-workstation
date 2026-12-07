@@ -1,5 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <string>
 
 #include "gfx/canvas.h"
@@ -97,7 +98,7 @@ TEST_CASE("function keys follow the key map; every catalogued page is built", "[
         INFO(p.id);
         CHECK(p.milestone.empty()); // M7 built the last one; a future page reports its milestone
     }
-    CHECK_FALSE(f.ui.execute("PX"));
+    CHECK_FALSE(f.ui.execute("PQ")); // no such page
     CHECK(f.ui.message_is_error());
 }
 
@@ -168,14 +169,15 @@ TEST_CASE("testcard closes on any key and returns", "[ui]") {
 
 TEST_CASE("headless render covers every implemented page and rejects the rest", "[ui]") {
     std::string error;
-    for (const char* page : {"0", "1", "2", "3", "4", "5", "6", "7", "8", "C", "D", "K", "L", "R", "M", "S", "H", "TESTCARD"}) {
+    for (const char* page :
+         {"0", "1", "2", "3", "4", "5", "6", "7", "8", "A", "C", "D", "K", "L", "R", "M", "X", "S", "H", "TESTCARD"}) {
         INFO(page);
         RenderRequest req;
         req.page = page;
         CHECK(render_page(req, fonts(), &error));
     }
     RenderRequest r;
-    r.page = "X";
+    r.page = "Q";
     CHECK_FALSE(render_page(r, fonts(), &error));
 }
 

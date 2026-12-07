@@ -1,6 +1,7 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <memory>
 #include <vector>
@@ -268,4 +269,26 @@ TEST_CASE("process stays allocation-free with MIDI input and STABLE scheduling",
     }
     CHECK(rt::violations() == before);
     rt::set_abort_on_violation(true);
+}
+
+TEST_CASE("a learned controller goes to the UI only", "[midi][learn]") {
+    // CC 64 learned for a page field: no sustain pedal any more, but the UI still receives it.
+    Clocked c;
+    auto s = std::make_unique<EngineSnapshot>();
+    s->cc_bindings[0] = CcBinding{64, 0xFF, EngineParam::Ui};
+    s->cc_binding_count = 1;
+    c.e->publish(std::move(s));
+    c.run(20);
+
+    c.send(0xB0, 64, 127, c.now()); // would hold the note
+    c.send(0x90, 60, 100, c.now());
+    c.run(20);
+    CHECK(c.e->read_meters().voices == 1);
+    c.send(0x80, 60, 0, c.now());
+    c.run(200);
+    CHECK(c.e->read_meters().voices == 0); // released: the pedal was not applied
+    CcEvent cc;
+    REQUIRE(c.e->pop_cc(cc));
+    CHECK(cc.cc == 64);
+    CHECK(cc.value == 127);
 }

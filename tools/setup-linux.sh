@@ -4,15 +4,31 @@
 #
 #   tools/setup-linux.sh [release|debug]     (default: release)
 #
-# Needs internet access (CMake fetches the pinned dependencies from GitHub) and sudo for the packages.
+# Needs internet access for the packages (apt) and sudo. The pinned dependencies come from GitHub, or from
+# deps/ when the tree was unpacked from tools/pack-offline.sh (USB stick); then GitHub is not needed.
 set -eu
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 CONFIG=${1:-release}
 cd "$ROOT"
 
+# Debian 11 (bullseye) and older lack CMake >= 3.25 and a recent enough GCC, and bullseye's security
+# updates ended on 2026-08-31 (packages there now fail to download).
+if [ -r /etc/os-release ]; then
+    . /etc/os-release
+    case "${ID:-} ${ID_LIKE:-}" in
+    *debian*)
+        if [ "${VERSION_ID:-99}" -lt 12 ] 2>/dev/null; then
+            echo "This is ${PRETTY_NAME:-Debian $VERSION_ID}. PHOSPHOR needs Debian 12 (bookworm) or newer:" >&2
+            echo "flash a bookworm or trixie image (docs/linux.md, step 1)." >&2
+            exit 1
+        fi
+        ;;
+    esac
+fi
+
 echo "== Packages"
-sudo apt-get update
+"$ROOT/tools/apt-update.sh" "${VERSION_CODENAME:-}" # also repairs stale sources and keys
 sudo apt-get install -y build-essential cmake ninja-build git pkg-config \
     libasound2-dev \
     libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev \
@@ -35,7 +51,18 @@ JOBS=$(nproc)
 if [ "$MEM_MB" -lt 3000 ]; then
     JOBS=2 # the heavier files need ~700 MB each while compiling
 fi
-cmake --preset "linux-$CONFIG" -DPHOS_NATIVE=ON # tuned for this board's CPU
+OFFLINE=""
+if [ -d "$ROOT/deps" ]; then
+    echo "   using the bundled dependency sources in deps/ (no GitHub access)"
+    OFFLINE="-DFETCHCONTENT_FULLY_DISCONNECTED=ON"
+    for d in "$ROOT"/deps/*/; do
+        d=${d%/}
+        n=$(basename "$d" | tr '[:lower:]' '[:upper:]')
+        OFFLINE="$OFFLINE -DFETCHCONTENT_SOURCE_DIR_$n=$d"
+    done
+fi
+# shellcheck disable=SC2086 # OFFLINE is a list of options
+cmake --preset "linux-$CONFIG" -DPHOS_NATIVE=ON $OFFLINE # tuned for this board's CPU
 cmake --build --preset "linux-$CONFIG" -j "$JOBS"
 
 echo "== Tests"

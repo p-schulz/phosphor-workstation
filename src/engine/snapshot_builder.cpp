@@ -24,14 +24,66 @@ SnapshotBuilder::~SnapshotBuilder() = default;
 
 std::unique_ptr<EngineSnapshot> SnapshotBuilder::build(const model::Document& doc, std::uint32_t sample_rate) {
     auto s = std::make_unique<EngineSnapshot>();
-    fill_instruments(doc, *s);
+    std::vector<PluginEntry> used;
+    fill_instruments(doc, sample_rate, *s, used);
     s->song = seq::compile(doc.song);
     fill_loops(doc, *s);
-    fill_fx(doc, sample_rate, *s);
+    fill_fx(doc, sample_rate, *s, used);
+    plugins_ = std::move(used); // instances no longer used live on in older snapshots until released
     return s;
 }
 
-void SnapshotBuilder::fill_instruments(const model::Document& doc, EngineSnapshot& s) {
+PluginInstance* SnapshotBuilder::plugin_instance(std::uint32_t uid) const {
+    for (const auto& e : plugins_) {
+        if (e.uid == uid) {
+            return e.instance.get();
+        }
+    }
+    return nullptr;
+}
+
+void SnapshotBuilder::drop_placeholders() {
+    std::erase_if(plugins_, [](const PluginEntry& e) { return !e.instance->loaded(); });
+}
+
+void SnapshotBuilder::capture_plugin_states(std::vector<model::PluginRef>& plugins) const {
+    for (auto& ref : plugins) {
+        for (const auto& e : plugins_) {
+            if (e.uid == ref.uid && e.format == ref.format && e.id == ref.id && e.instance->loaded()) {
+                auto state = e.instance->processor()->save_state();
+                if (!state.empty()) {
+                    ref.state = std::make_shared<const std::vector<std::uint8_t>>(std::move(state));
+                }
+                break;
+            }
+        }
+    }
+}
+
+std::shared_ptr<PluginInstance> SnapshotBuilder::plugin(const model::Document& doc, std::uint32_t uid,
+                                                        std::uint32_t rate, std::vector<PluginEntry>& used) {
+    const model::PluginRef* ref = model::find_plugin(doc.plugins, uid);
+    if (!ref || !plugin_factory_) {
+        return nullptr;
+    }
+    const auto same = [&](const PluginEntry& e) {
+        return e.uid == uid && e.rate == rate && e.format == ref->format && e.id == ref->id;
+    };
+    if (const auto it = std::find_if(used.begin(), used.end(), same); it != used.end()) {
+        return it->instance; // one instance per uid, however many places use it
+    }
+    PluginEntry e;
+    if (const auto it = std::find_if(plugins_.begin(), plugins_.end(), same); it != plugins_.end()) {
+        e = *it; // kept from the last build: the plugin keeps its live state
+    } else {
+        e = PluginEntry{uid, rate, ref->format, ref->id, plugin_factory_->create(*ref, static_cast<double>(rate))};
+    }
+    used.push_back(e);
+    return e.instance;
+}
+
+void SnapshotBuilder::fill_instruments(const model::Document& doc, std::uint32_t rate, EngineSnapshot& s,
+                                       std::vector<PluginEntry>& used) {
     for (int i = 0; i < model::kInstruments; ++i) {
         const auto ii = static_cast<std::size_t>(i);
         const model::Instrument& inst = doc.instruments[ii];
@@ -46,6 +98,12 @@ void SnapshotBuilder::fill_instruments(const model::Document& doc, EngineSnapsho
         b.brr = inst.brr.get();
         s.brr_refs[ii] = inst.brr;
         s.sample_refs[ii] = inst.sample;
+        if (inst.kind == model::InstrumentKind::Plugin) {
+            if (auto p = plugin(doc, inst.plugin, rate, used)) {
+                b.plugin = p.get();
+                s.plugin_refs.push_back(std::move(p));
+            }
+        }
         if (inst.kind == model::InstrumentKind::Wavetable && inst.wavetable) {
             // Band-limited tables are rebuilt only when the wavetable data changed (pointer).
             auto& cache = tables_[ii];
@@ -85,32 +143,41 @@ void SnapshotBuilder::fill_loops(const model::Document& doc, EngineSnapshot& s) 
     }
 }
 
-dsp::FxUnit* SnapshotBuilder::fx_unit(int entry, model::FxType type, std::uint32_t rate, EngineSnapshot& s) {
+dsp::FxUnit* SnapshotBuilder::fx_unit(int entry, model::FxType type, std::uint32_t rate, EngineSnapshot& s,
+                                      std::shared_ptr<PluginInstance> plugin) {
     FxEntry& e = fx_[static_cast<std::size_t>(entry)];
-    if (type == model::FxType::Off) {
-        e = FxEntry{}; // switched off: the next unit starts silent
+    if (type == model::FxType::Off || (type == model::FxType::Plugin && !plugin)) {
+        e = FxEntry{}; // switched off (or no plugin factory): the next unit starts silent
         return nullptr;
     }
-    if (!e.unit || e.type != type || e.rate != static_cast<float>(rate)) {
+    if (!e.unit || e.type != type || e.rate != static_cast<float>(rate) || e.plugin != plugin.get()) {
         e.type = type;
         e.rate = static_cast<float>(rate);
-        e.unit = dsp::make_fx_unit(type, static_cast<float>(rate));
+        e.plugin = plugin.get();
+        e.unit = type == model::FxType::Plugin
+                     ? std::make_shared<PluginFx>(std::move(plugin), static_cast<float>(rate))
+                     : std::shared_ptr<dsp::FxUnit>(dsp::make_fx_unit(type, static_cast<float>(rate)));
     }
     s.fx_refs.push_back(e.unit);
     return e.unit.get();
 }
 
-void SnapshotBuilder::fill_fx(const model::Document& doc, std::uint32_t rate, EngineSnapshot& s) {
+void SnapshotBuilder::fill_fx(const model::Document& doc, std::uint32_t rate, EngineSnapshot& s,
+                              std::vector<PluginEntry>& used) {
     const model::Song& song = doc.song;
+    auto unit = [&](int entry, const model::FxSlot& slot) {
+        return fx_unit(entry, slot.type, rate, s,
+                       slot.type == model::FxType::Plugin ? plugin(doc, slot.plugin, rate, used) : nullptr);
+    };
     for (int t = 0; t < model::kTracks; ++t) {
         for (int k = 0; k < 2; ++k) {
             s.fx.tracks[static_cast<std::size_t>(t)][static_cast<std::size_t>(k)] =
-                fx_unit(t * 2 + k, song.tracks[static_cast<std::size_t>(t)].inserts[static_cast<std::size_t>(k)].type, rate, s);
+                unit(t * 2 + k, song.tracks[static_cast<std::size_t>(t)].inserts[static_cast<std::size_t>(k)]);
         }
     }
     for (int k = 0; k < 2; ++k) {
-        s.fx.returns[static_cast<std::size_t>(k)] = fx_unit(32 + k, song.returns[static_cast<std::size_t>(k)].type, rate, s);
-        s.fx.master[static_cast<std::size_t>(k)] = fx_unit(34 + k, song.master_fx[static_cast<std::size_t>(k)].type, rate, s);
+        s.fx.returns[static_cast<std::size_t>(k)] = unit(32 + k, song.returns[static_cast<std::size_t>(k)]);
+        s.fx.master[static_cast<std::size_t>(k)] = unit(34 + k, song.master_fx[static_cast<std::size_t>(k)]);
     }
     // VAPOR units exist once the macro was turned up, so moving it never reallocates.
     const bool vapor = song.vapor > 0 || fx_[36].unit;

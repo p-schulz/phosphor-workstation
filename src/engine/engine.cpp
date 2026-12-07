@@ -1,6 +1,7 @@
 #include "engine/engine.h"
 
 #include <algorithm>
+#include <bit>
 #include <chrono>
 #include <cmath>
 #include <cstring>
@@ -27,7 +28,8 @@ std::int64_t now_ns() noexcept {
 } // namespace
 
 Engine::Engine()
-    : midi_(std::make_unique<MidiInputQueues>()), left_(kMaxBlock), right_(kMaxBlock),
+    : midi_(std::make_unique<MidiInputQueues>()), left_(kMaxBlock),
+      plugin_audio_(static_cast<std::size_t>(kInstrumentSlots) * 2 * kMaxBlock), right_(kMaxBlock),
       bus_audio_(static_cast<std::size_t>(kBusCount) * 2 * kMaxBlock), return_audio_(4 * kMaxBlock),
       schedule_(kScheduleCapacity) {
     for (std::size_t i = 0; i < ret_.size(); ++i) {
@@ -191,6 +193,7 @@ void Engine::handle(const EngineCommand& c) noexcept {
         sched_size_ = w;
         voices_.set_sustain(false);
         voices_.kill_all();
+        plugins_notes_off();
         voices_.set_pitch_ratio(1.0);
         voices_.set_vibrato(0.0f);
         loops_.kill_all();
@@ -244,24 +247,39 @@ void Engine::process(float* out, std::uint32_t frames, std::uint32_t channels, s
                  [this](const seq::SeqEvent& ev) { schedule_sequencer(ev); });
     publish_transport();
 
-    // Render, splitting the block at every scheduled MIDI event (sample-accurate placement).
-    for (std::uint32_t pos = 0; pos < frames;) {
-        const std::uint64_t now = block_frame_ + pos;
-        apply_due(now);
-        const std::uint64_t due = next_due();
-        std::uint32_t n = std::min(frames - pos, kMaxBlock);
-        if (due > now && due - now < n) {
-            n = static_cast<std::uint32_t>(due - now);
+    // Render in chunks of up to kMaxBlock. Instrument plugins render each chunk once, with their
+    // events at frame offsets; the engine's own rendering splits the chunk at every scheduled MIDI
+    // event (sample-accurate placement).
+    for (std::uint32_t chunk = 0; chunk < frames;) {
+        const std::uint32_t chunk_n = std::min(frames - chunk, kMaxBlock);
+        const std::uint64_t chunk_start = block_frame_ + chunk;
+        plugins_lookahead(chunk_start, chunk_n);
+        render_plugins(chunk_start, chunk_n);
+        for (std::uint32_t pos = chunk; pos < chunk + chunk_n;) {
+            const std::uint64_t now = block_frame_ + pos;
+            apply_due(now);
+            const std::uint64_t due = next_due();
+            std::uint32_t n = chunk + chunk_n - pos;
+            if (due > now && due - now < n) {
+                n = static_cast<std::uint32_t>(due - now);
+            }
+            render_block(out + static_cast<std::size_t>(pos) * channels, n, channels, now, pos - chunk);
+            pos += n;
         }
-        render_block(out + static_cast<std::size_t>(pos) * channels, n, channels, now);
-        pos += n;
+        chunk += chunk_n;
     }
+    scope_.push(out, frames, channels); // Page A: what the device plays
     block_frame_ += frames;
 
     held_[0].store(held_local_[0], std::memory_order_relaxed);
     held_[1].store(held_local_[1], std::memory_order_relaxed);
     voice_count_.store(voices_.active(), std::memory_order_relaxed);
     loops_.publish(loop_state_, loop_phase_);
+    if (const int watch = watch_slot_.load(std::memory_order_relaxed); watch >= 0) {
+        const float p = voices_.position_of(watch, current_->instruments);
+        position_.store((static_cast<std::uint64_t>(watch + 1) << 32) | std::bit_cast<std::uint32_t>(p),
+                        std::memory_order_relaxed);
+    }
     callbacks_.fetch_add(1, std::memory_order_relaxed);
     frames_.fetch_add(frames, std::memory_order_relaxed);
     last_block_.store(frames, std::memory_order_relaxed);
@@ -350,6 +368,7 @@ void Engine::transport(TransportAction a) noexcept {
         seq_.stop(song, block_frame_, sample_rate_);
         flush_sequencer_events();
         voices_.release_all(); // sequencer notes whose note-off was just discarded
+        plugins_notes_off();
         loops_.stop_all(block_frame_);
         out_transport(block_frame_, 0xFC);    // MIDI stop
         out_notes_off(block_frame_, false);   // external notes whose note-off was discarded
@@ -385,6 +404,14 @@ LoopInfo Engine::read_loops() const {
         info.phase[i] = loop_phase_[i].load(std::memory_order_relaxed);
     }
     return info;
+}
+
+float Engine::read_position(int slot) const {
+    const std::uint64_t v = position_.load(std::memory_order_relaxed);
+    if (static_cast<int>(v >> 32) != slot + 1) {
+        return -1.0f;
+    }
+    return std::bit_cast<float>(static_cast<std::uint32_t>(v));
 }
 
 std::array<float, kBusCount> Engine::read_track_peaks() {

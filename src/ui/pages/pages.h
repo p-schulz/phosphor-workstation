@@ -23,6 +23,8 @@ std::unique_ptr<Page> make_waveform_page();  // Page D (3D waterfall)
 std::unique_ptr<Page> make_spectral_page();  // Page 0 (spectral drawing)
 std::unique_ptr<Page> make_chip_page();      // Page C (GB / SNES)
 std::unique_ptr<Page> make_vkeys_page();    // Page K (KEYJAZZ virtual keyboard)
+std::unique_ptr<Page> make_analyser_page(); // Page A (spectrum analyser of the output)
+std::unique_ptr<Page> make_external_page(); // Page X (external plugins: browser, parameters)
 std::unique_ptr<Page> make_testcard_page(); // TESTCARD overlay
 
 } // namespace phos::ui

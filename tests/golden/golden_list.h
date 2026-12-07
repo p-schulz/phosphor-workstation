@@ -16,14 +16,16 @@ struct GoldenPage {
 };
 
 // Every page implemented so far, plus the index in two more themes to cover palette resolution.
-inline constexpr std::array<GoldenPage, 27> kGoldenPages = {{
+inline constexpr std::array<GoldenPage, 32> kGoldenPages = {{
     {"1", "GREEN", "page-1.png"},
     {"S", "GREEN", "page-s.png"},
     {"H", "GREEN", "page-h.png"},
     {"TESTCARD", "GREEN", "testcard.png"},
     {"1", "AMBER", "page-1-amber.png"},
     {"1", "VAPOR", "page-1-vapor.png"},
+    {"1", "LCD", "page-1-lcd.png"},
     {"3", "GREEN", "page-3.png"},
+    {"3", "GREEN", "page-3-map.png", {}, {}, -1, "MAP"},
     {"K", "GREEN", "page-k.png"},
     {"7", "GREEN", "page-7.png", "loop_forward.wav"},
     {"8", "GREEN", "page-8.png", "loop_pingpong.wav"},
@@ -33,6 +35,7 @@ inline constexpr std::array<GoldenPage, 27> kGoldenPages = {{
     {"4", "GREEN", "page-4.png", {}, "synth.phosphor", 0},
     {"6", "GREEN", "page-6.png", {}, "synth.phosphor", 0},
     {"D", "GREEN", "page-d.png", {}, "synth.phosphor", 0},
+    {"A", "GREEN", "page-a.png", {}, "synth.phosphor"},
     {"D", "GREEN", "page-d-sample.png", "pitched_tone.wav"},
     {"0", "GREEN", "page-0.png", {}, "synth.phosphor", 0},
     {"5", "GREEN", "page-5-synth.png", {}, "synth.phosphor", 1},
@@ -44,6 +47,8 @@ inline constexpr std::array<GoldenPage, 27> kGoldenPages = {{
     {"L", "COLOR", "page-l-color.png", {}, "vapor.phosphor"}, // role colours
     {"D", "COLOR", "page-d-color.png", {}, "synth.phosphor", 0},
     {"3", "GREEN", "page-3-out.png", {}, "demo.phosphor", -1, "OUT"},
+    {"X", "GREEN", "page-x.png", {}, "plugins.phosphor", 3}, // demo plugins (ui/demo_plugin.h)
+    {"X", "GREEN", "page-x-browse.png", {}, "plugins.phosphor", -1, "BROWSE"},
 }};
 
 } // namespace phos::test

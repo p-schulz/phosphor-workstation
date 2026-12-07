@@ -118,7 +118,13 @@ constexpr std::array<const char*, 3> kDest = {"INTERNAL", "EXTERNAL", "BOTH"};
 constexpr std::array<const char*, 3> kSync = {"VARISPEED", "STRETCH", "SLICE"};
 constexpr std::array<const char*, 3> kQuantize = {"IMMEDIATE", "BEAT", "BAR"};
 
-json fx_json(const model::FxSlot& f) { return {{"type", model::fx_name(f.type)}, {"p", f.p}}; }
+json fx_json(const model::FxSlot& f) {
+    json j = {{"type", model::fx_name(f.type)}, {"p", f.p}};
+    if (f.type == model::FxType::Plugin) {
+        j["plugin"] = f.plugin; // uid in the project's "plugins" (schemaVersion 7)
+    }
+    return j;
+}
 
 model::FxSlot fx_from(const json& j, model::FxSlot fallback) {
     if (!j.is_object()) {
@@ -129,6 +135,7 @@ model::FxSlot fx_from(const json& j, model::FxSlot fallback) {
         f.type = model::FxType::Off;
     }
     f = model::make_fx(f.type);
+    f.plugin = f.type == model::FxType::Plugin ? j.value("plugin", 0u) : 0u;
     const auto& p = j.value("p", json::array());
     for (std::size_t k = 0; k < p.size() && k < f.p.size(); ++k) {
         if (p[k].is_number()) {

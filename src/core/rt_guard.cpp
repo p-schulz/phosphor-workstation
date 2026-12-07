@@ -16,6 +16,7 @@ namespace {
 // Plain thread_local int: constant-initialised, so reading it inside operator new is safe on any
 // thread at any time (no dynamic TLS initialisation that could itself allocate).
 thread_local int t_depth = 0;
+thread_local std::atomic<std::uint32_t>* t_foreign = nullptr; // inside a ForeignScope: its counter
 std::atomic<std::uint64_t> g_violations{0};
 std::atomic<bool> g_abort{true};
 
@@ -35,10 +36,19 @@ Scope::Scope() noexcept { ++t_depth; }
 Scope::~Scope() { --t_depth; }
 bool in_realtime() noexcept { return t_depth > 0; }
 
+ForeignScope::ForeignScope(std::atomic<std::uint32_t>& counter) noexcept : previous_(t_foreign) {
+    t_foreign = &counter;
+}
+ForeignScope::~ForeignScope() { t_foreign = previous_; }
+
 namespace detail {
 
 inline void check(const char* what) noexcept {
     if (t_depth == 0) {
+        return;
+    }
+    if (t_foreign) { // a plugin's own allocation (ADR 0002): counted for that plugin, not a violation
+        t_foreign->fetch_add(1, std::memory_order_relaxed);
         return;
     }
     g_violations.fetch_add(1, std::memory_order_relaxed);

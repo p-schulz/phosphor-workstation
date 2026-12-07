@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 #include <cstdint>
 
 // Realtime allocation guard (PLAN.md §6.2). In builds with PHOS_RT_GUARD (Debug), the global
@@ -27,5 +28,20 @@ public:
 
 // True while the current thread is inside an rt::Scope.
 bool in_realtime() noexcept;
+
+// A call into foreign code (an external plugin, M10, ADR 0002) from realtime code. While it lasts,
+// allocations and deallocations on this thread are counted into `counter` instead of being
+// violations: a plugin may allocate and PHOSPHOR cannot change that, but it can measure and show it.
+// PHOSPHOR's own code never runs inside one. Nestable; costs a pointer swap when the guard is off.
+class ForeignScope {
+public:
+    explicit ForeignScope(std::atomic<std::uint32_t>& counter) noexcept;
+    ~ForeignScope();
+    ForeignScope(const ForeignScope&) = delete;
+    ForeignScope& operator=(const ForeignScope&) = delete;
+
+private:
+    std::atomic<std::uint32_t>* previous_;
+};
 
 } // namespace phos::rt

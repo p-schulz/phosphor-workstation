@@ -20,6 +20,7 @@
 #include "platform/midi_libremidi.h"
 #include "platform/midi_out_thread.h"
 #include "platform/paths.h"
+#include "plugins/plugin_host.h"
 #include "ui/settings.h"
 
 namespace phos::app {
@@ -35,7 +36,16 @@ int list_devices() {
     for (const auto& d : devices) {
         std::fprintf(stdout, "  %s %s\n", d.is_default ? "*" : " ", d.name.c_str());
     }
-    std::fprintf(stdout, "midi inputs/outputs: arrive in M2\n");
+    platform::LibremidiBackend midi;
+    auto print = [](const char* what, const std::vector<std::string>& names) {
+        std::fprintf(stdout, "%s:%s\n", what, names.empty() ? " none" : "");
+        for (const auto& n : names) {
+            std::fprintf(stdout, "    %s\n", n.c_str());
+        }
+    };
+    std::fprintf(stdout, "midi (%s):\n", midi.api_name().c_str());
+    print("  inputs", midi.input_names());
+    print("  outputs", midi.output_names());
     return 0;
 }
 
@@ -219,6 +229,10 @@ int render_audio(const CliOptions& o) {
     opt.stems = o.stems;
     opt.float32 = o.float32;
     opt.sample_rate = o.rate;
+    plugins::PluginHost host; // external plugins from the catalog of the last --scan-plugins
+    host.set_catalog_file(
+        (o.config_dir.empty() ? platform::default_config_dir() : std::filesystem::path(o.config_dir)) / "plugins.json");
+    opt.plugins = &host;
     const io::ExportResult r = io::export_audio(*doc, o.out, opt);
     if (!r.ok) {
         std::fprintf(stderr, "error: %s\n", r.error.c_str());

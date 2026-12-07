@@ -1,0 +1,87 @@
+\chapter{Seeing sound: the analyser}\label{ch:analyser}
+
+\pg{A} (Figure~\ref{fig:page-a}) shows the output of \phos{} as it plays: a live spectrum on top and,
+below it on the same frequency axis, a spectrogram scrolling downwards with the newest line at the
+top. It is a tool for the ear: to see where a bass and a kick collide, how a filter sweep moves, or
+whether a loop's hiss reaches into the mix.
+
+\screen{page-a}{\pg{A}, SPECTRUM ANALYSER on SNES FIELD: the live spectrum with peak hold, the
+frequency ruler, and six seconds of spectrogram. The readout names the strongest component:
+$220.0\Hz$, A3, $+0$ cents.}
+
+\section{Where the signal comes from}
+
+The engine writes its final output---after the master chain and the limiter, i.e.\ exactly what the
+device plays---as a mono sum $(x_L+x_R)/2$ into a preallocated lock-free queue of 256-frame blocks.
+It does so only while \pg{A} is shown and pulling from the queue; otherwise the tap costs nothing.
+The analysis runs on the UI thread.
+
+\section{The short-time spectrum}
+
+Every \emph{hop} of $h$ samples, the last $N=4096$ samples are windowed and transformed:
+\begin{equation}\label{eq:stft}
+  X_k = \sum_{n=0}^{N-1} w[n]\,x[n]\,e^{-j2\pi kn/N},\qquad
+  L_k = 20\log_{10}\frac{2\,|X_k|}{\sum_n w[n]} .
+\end{equation}
+The normalisation makes a full-scale sine read $0$\,dBFS whatever the window. Bin $k$ lies at
+$k\fs/N$, i.e.\ every $11.7\Hz$ at $48\kHz$.
+
+\subsection{The window}
+
+A window trades frequency resolution against leakage: how far a strong tone spreads into
+neighbouring bins. \phos{} uses the 4-term Blackman--Harris window~\cite{harris},
+\begin{equation}
+  w[n] = 0.35875 - 0.48829\cos\frac{2\pi n}{N} + 0.14128\cos\frac{4\pi n}{N} - 0.01168\cos\frac{6\pi n}{N},
+\end{equation}
+whose side lobes stay below $-92\dB$. A Hann window has a narrower main lobe, but its side lobes
+decay slowly and still reach $-84\dB$ about eleven bins away; at the lowest \fld{FLOOR} a single tone
+would show as a broad smear (Figure~\ref{fig:windows}).
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}
+\begin{axis}[phos,height=0.38\textwidth,xlabel={distance from the tone / bins},ylabel={leakage / dB},
+    xmin=0,xmax=16,ymin=-140,ymax=3,legend pos=north east,legend style={font=\small}]
+  \addplot table[x=bin,y=hann]{data/windows.dat}; \addlegendentry{Hann}
+  \addplot table[x=bin,y=bh]{data/windows.dat}; \addlegendentry{Blackman--Harris}
+  \draw[gray,dashed] (axis cs:0,-84) -- (axis cs:16,-84);
+  \node[lbl,anchor=south west] at (axis cs:10.5,-84) {\fld{FLOOR} $-84$};
+\end{axis}
+\end{tikzpicture}
+\caption{Window spectra, normalised to the main lobe.}\label{fig:windows}
+\end{figure}
+
+\subsection{The strongest component}
+
+A tone between two bins is seen lower than it is (scalloping) and at the nearest bin. The \fld{PEAK}
+readout refines the strongest bin $b$ with a parabola through it and its neighbours, in decibels
+$\lambda_{b-1},\lambda_b,\lambda_{b+1}$:
+\begin{equation}
+  \delta = \frac12\,\frac{\lambda_{b-1}-\lambda_{b+1}}{\lambda_{b-1}-2\lambda_b+\lambda_{b+1}},\qquad
+  f = (b+\delta)\frac{\fs}{N},\qquad
+  L = \lambda_b - \tfrac14(\lambda_{b-1}-\lambda_{b+1})\,\delta,
+\end{equation}
+accurate to well under a hertz and half a decibel for a clean tone. The note follows from
+$m = 69 + 12\log_2(f/440)$, shown as the nearest note name and the deviation $100(m - \mathrm{round}\,m)$
+in cents. The readout changes five times a second; faster, the afterglow of the CRT would smear the
+digits.
+
+\section{Drawing it}
+
+\paragraph{Frequency axis.} With \fld{SCALE} \fld{LOG} the 476 pixel columns span $20\Hz$ to
+$20\kHz$ geometrically, column $c$ at $f_c = 20\cdot 1000^{\,c/476}\Hz$; \fld{LIN} spans $0$ to
+$20\kHz$. A column wider than a bin shows the strongest bin inside it; a narrower one (at the low
+end of the log axis) interpolates between the two nearest bins.
+
+\paragraph{Time axis.} The spectrogram has 192 lines; \fld{SPAN} $\in\{3,6,12\}$ seconds fixes the
+hop $h = \fs\cdot\mathrm{SPAN}/192$, i.e.\ 64, 32 or 16 lines per second.
+
+\paragraph{Levels.} A level $L$ becomes a brightness $\bigl((L-F)/(-F)\bigr)^{1.5}$ above the
+\fld{FLOOR} $F$, drawn with the six steps of the screen's depth ramp and a $4\times4$ ordered dither
+between them; the exponent keeps dense quiet material dark so that the strong lines stand out. The
+live curve falls by at most $48\dB$ per second, and the peak-hold dots by $12\dB$ per second.
+\fld{HOLD} freezes the picture; the light pen over either plot reads the frequency and note under it.
+
+\section*{Summary}
+\pg{A} analyses the final output with a 4096-point Blackman--Harris STFT normalised to dBFS
+(\ref{eq:stft}), refines the strongest peak by parabolic interpolation, and draws a live spectrum and
+a 192-line spectrogram on a shared log or linear axis.

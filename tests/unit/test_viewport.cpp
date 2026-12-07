@@ -84,3 +84,57 @@ TEST_CASE("curvature keeps the centre and pushes edges outward", "[viewport]") {
     crt_distort(0.5f, u, v);
     CHECK(u > 0.95f);
 }
+
+TEST_CASE("Side keys fill the margins of wider screens", "[viewport][sidekeys]") {
+    ViewportParams p;
+    p.fb_w = 1920;
+    p.fb_h = 1080;
+    SECTION("16:9: 85 canvas px per side, the screen fills the width") {
+        const ScreenLayout s = compute_screen_layout(p, SideKeys::Auto);
+        CHECK(s.side_w == 85);
+        CHECK(s.viewport.y == 0);
+        CHECK(s.viewport.h == 1080);
+        CHECK(s.viewport.x <= 2);
+        CHECK(s.viewport.w >= 1916);
+    }
+    SECTION("OFF keeps the plain 4:3 viewport") {
+        const ScreenLayout s = compute_screen_layout(p, SideKeys::Off);
+        CHECK(s.side_w == 0);
+        CHECK(s.viewport == compute_viewport(p));
+    }
+    SECTION("16:10 (a MacBook screen): just wide enough") {
+        p.fb_w = 1440;
+        p.fb_h = 900;
+        CHECK(compute_screen_layout(p, SideKeys::Auto).side_w == 51);
+    }
+    SECTION("ultra-wide screens stop at the maximum width") {
+        p.fb_w = 3440;
+        p.fb_h = 1440;
+        CHECK(compute_screen_layout(p, SideKeys::Auto).side_w == kSideMaxW);
+    }
+    SECTION("overscan takes its share of the margin") {
+        p.overscan = Insets{0.05f, 0.05f, 0.0f, 0.0f};
+        CHECK(compute_screen_layout(p, SideKeys::Auto).side_w == 51); // (240 - 96) / 2.8125
+    }
+}
+
+TEST_CASE("Side keys on a 4:3 screen: AUTO hides them, ON shrinks the canvas", "[viewport][sidekeys]") {
+    ViewportParams p;
+    p.fb_w = 1024;
+    p.fb_h = 768;
+    const ScreenLayout autos = compute_screen_layout(p, SideKeys::Auto);
+    CHECK(autos.side_w == 0);
+    CHECK(autos.viewport == Rect{0, 0, 1024, 768});
+    const ScreenLayout on = compute_screen_layout(p, SideKeys::On);
+    CHECK(on.side_w == kSideMinW);
+    CHECK(on.viewport.w == 1024);                                    // 512 + 2 x 48 across the width
+    CHECK(on.viewport.h == Catch::Approx(768.0 * 512 / 608).margin(1)); // letterboxed
+}
+
+TEST_CASE("Side key mode names", "[viewport][sidekeys]") {
+    for (const SideKeys m : {SideKeys::Off, SideKeys::Auto, SideKeys::On}) {
+        CHECK(parse_side_keys(side_keys_name(m)) == m);
+    }
+    CHECK(parse_side_keys("auto") == SideKeys::Auto);
+    CHECK_FALSE(parse_side_keys("SOMETIMES"));
+}

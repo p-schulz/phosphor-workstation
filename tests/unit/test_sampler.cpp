@@ -1,6 +1,7 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <filesystem>
@@ -139,6 +140,23 @@ TEST_CASE("sampler plays at the note's pitch relative to the root", "[sampler]")
         CHECK(rising_crossings_hz(out, 4800) == Approx(440.0).margin(2.0));
         CHECK(peak(out, 48000) > 0.3f); // loops for the whole second
     }
+}
+
+TEST_CASE("the newest sampler voice reports its place in the sample (Page D playhead)", "[sampler]") {
+    const auto s = sine_sample(220.0, 0.5); // 24000 frames
+    model::SamplerParams p;
+    p.root_note = 57;
+    auto e = engine_with(s, p);
+    e->watch_position(0);
+    e->send(engine::EngineCommand::midi_message(0x90, 57, 127, 0)); // at the root: one frame per frame
+    render(*e, 12032);
+    CHECK(e->read_position(0) == Approx(12032.0 / 24000.0).margin(1e-4));
+    e->send(engine::EngineCommand::midi_message(0x90, 69, 127, 0)); // a newer note, an octave up
+    render(*e, 2048);
+    CHECK(e->read_position(0) == Approx(4096.0 / 24000.0).margin(1e-4));
+    render(*e, 48000); // both ended (one-shot)
+    CHECK(e->read_position(0) == -1.0f);
+    e->watch_position(-1);
 }
 
 TEST_CASE("one-shot ends at the sample end, release ends a looped note", "[sampler]") {

@@ -1,0 +1,33 @@
+\chapter{Commands}\label{app:commands}
+
+Every action of \phos{} is a command (Section~\ref{sec:architecture}). This list is generated from
+the program's own command table. Words in capitals are typed as shown, \texttt{<\ldots>} are values,
+\texttt{|} separates alternatives, \texttt{[\ldots]} is optional. Case does not matter.
+
+{\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.47\textwidth}>{\raggedright\arraybackslash}p{0.45\textwidth}}
+\toprule Command & Does \\\midrule\endhead
+\input{data/commands.tex}
+\end{longtable}}
+
+\chapter{Pages}\label{app:pages}
+
+{\small
+\begin{longtable}{lll}
+\toprule Id & Name & Soft key \\\midrule\endhead
+\input{data/pages.tex}
+\end{longtable}}
+
+\section*{Keys on every page}
+\begin{tabular}{ll}
+\key{F1}--\key{F12} & pages (see the soft keys) \\
+\key{Esc} & back to the command line \\
+\key{Down} on an empty command line & into the page's fields \\
+\key{Left} / \key{Right}, \key{+} / \key{$-$} & change the focused value (\key{Shift}: $\times10$) \\
+\key{L} in the fields & MIDI learn for the focused value \\
+\key{Space} & play / stop \\
+\key{Mod}+\key{S} & save the project \\
+\key{Mod}+\key{Z} / \key{Mod}+\key{Shift}+\key{Z} & undo / redo \\
+\key{Mod}+\key{K} & KEYJAZZ on / off \\
+\key{Mod}+\key{Esc} & panic: all sound off \\
+\end{tabular}

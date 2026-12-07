@@ -7,6 +7,7 @@
 //   envelope, and nothing after it.
 // Generic techniques (allpass diffusion, Householder feedback matrix); no third-party code.
 
+#include <algorithm>
 #include <cmath>
 #include <numbers>
 
