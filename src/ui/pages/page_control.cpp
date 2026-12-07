@@ -48,7 +48,7 @@ constexpr int kC2 = 22;
 constexpr int kC3 = 43;
 
 // clang-format off
-const std::array<Field, 25> kFields = {{
+const std::array<Field, 26> kFields = {{
     {"VOLUME DB", kC1, 5, [](const SamplerParams& p) { return p.volume_db; }, [](SamplerParams& p, float v) { p.volume_db = v; }, -60, 12, 0.5f, 6, Step::Add, "%5.1f", {}},
     {"PAN", kC1, 6, [](const SamplerParams& p) { return p.pan * 100.0f; }, [](SamplerParams& p, float v) { p.pan = v / 100.0f; }, -100, 100, 5, 25, Step::Add, "%5.0f", {}},
     {"ROOT NOTE", kC1, 7, [](const SamplerParams& p) { return static_cast<float>(p.root_note); }, [](SamplerParams& p, float v) { p.root_note = static_cast<int>(v); }, 0, 127, 1, 12, Step::Note, nullptr, {}},
@@ -79,6 +79,8 @@ const std::array<Field, 25> kFields = {{
     {"LOOP END", kC2, 13, nullptr, nullptr, 0, 0, 0.01f, 0.1f, Step::Add, "%6.3f", {}},
     {"LOOP LEN", kC2, 14, nullptr, nullptr, 0, 0, 0, 0, Step::Add, "%6.3f", {}},
     {"INSTRUMENT", kC1, 12, nullptr, nullptr, 1, 16, 1, 1, Step::Add, "%5.0f", {}},
+    // Polyphony (M12 K5): voices this instrument may hold; beyond, it steals its own.
+    {"VOICES", kC1, 13, [](const SamplerParams& p) { return static_cast<float>(p.polyphony); }, [](SamplerParams& p, float v) { p.polyphony = static_cast<int>(v); }, 1, SamplerParams::kMaxPolyphony, 1, 8, Step::Add, "%5.0f", {}},
 }};
 // clang-format on
 

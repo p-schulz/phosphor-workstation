@@ -42,6 +42,9 @@ struct SamplerParams {
     Adsr filter_env{2.0f, 300.0f, 0.0f, 200.0f};
     float vel_to_amp = 1.0f;   // 0..1
     float vel_to_cutoff = 0.0f; // octaves at full velocity, 0..4
+    int polyphony = kDefaultPolyphony; // voices this instrument may hold, 1..kMaxPolyphony (PLAN.md §6.5)
+    static constexpr int kDefaultPolyphony = 32;
+    static constexpr int kMaxPolyphony = 64;
     friend bool operator==(const SamplerParams&, const SamplerParams&) = default;
 };
 

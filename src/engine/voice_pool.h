@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -21,7 +22,8 @@ namespace phos::engine {
 
 // Fixed voice pool: one tagged slot per voice for every instrument kind (SAMPLER, WAVETABLE, SYNTH,
 // DRUM) plus the M1 test voices (sine, click). No allocation after construction.
-// Steal order (PLAN.md §6.5): released-oldest -> quietest -> oldest.
+// Steal order (PLAN.md §6.5): released-oldest -> quietest -> oldest, first within the instrument's own
+// polyphony limit, then in the whole pool. A PIANO key that still sounds is struck again in its voice.
 class VoicePool {
 public:
     static constexpr int kMaxVoices = 64;
@@ -96,6 +98,23 @@ public:
     }
 
     int active() const noexcept;
+    // Voices instrument `slot` holds, and whether one of them plays `note` (not yet released).
+    int active_in(int slot) const noexcept {
+        int n = 0;
+        for (const Voice& v : voices_) {
+            n += v.stage != Stage::Off && v.kind != Kind::Test && v.slot == slot ? 1 : 0;
+        }
+        return n;
+    }
+    bool holds(int slot, int note) const noexcept {
+        for (const Voice& v : voices_) {
+            if ((v.stage == Stage::Attack || v.stage == Stage::Sustain) && v.kind != Kind::Test && v.slot == slot &&
+                v.note == note) {
+                return true;
+            }
+        }
+        return false;
+    }
     int limit() const noexcept { return limit_; }
     std::uint64_t steals() const noexcept { return steals_; }
 
@@ -127,9 +146,13 @@ private:
         EpianoVoice ep;
         PianoVoice pv;
         int gb_channel = -1; // STRICT GB: hardware channel 0..3
+        std::uint64_t born = 0; // pool clock at note-on (frames)
     };
 
     int pick_slot() noexcept;
+    // Per-instrument polyphony: when instrument `slot` already holds `max` voices, the one of them to
+    // take over (released-oldest -> quietest -> oldest, as pick_slot), else nullptr.
+    Voice* steal_in_slot(int slot, int max) noexcept;
     void render_voice(Voice& v, float* left, float* right, std::size_t frames, double pitch) noexcept;
     void release(Voice& v) noexcept;
     float level(const Voice& v) const noexcept {
@@ -155,6 +178,13 @@ private:
         }
         return v.env * v.velocity;
     }
+    // The level stealing compares: a voice in its first 50 ms counts at least its velocity, so a note
+    // still in its attack is not taken for the quietest (a fast run would otherwise steal each new
+    // note's predecessor).
+    float steal_level(const Voice& v) const noexcept {
+        const float lv = level(v);
+        return clock_ - v.born < static_cast<std::uint64_t>(0.05f * sample_rate_) ? std::max(lv, v.velocity) : lv;
+    }
     void limit_kind(Kind kind, int max) noexcept;     // kill the oldest of `kind` until fewer than max
     // STRICT GB channel for a new note; `owner` is the voice still sounding on it (or null), which the
     // new note takes over.
@@ -169,6 +199,7 @@ private:
     float attack_step_ = 0.0f;
     float release_coef_ = 0.0f;
     std::uint64_t next_order_ = 1;
+    std::uint64_t clock_ = 0; // frames rendered
     std::uint64_t steals_ = 0;
     bool sustain_ = false;
     double pitch_ratio_ = 1.0;
@@ -176,6 +207,7 @@ private:
     double lfo_phase_ = 0.0;
     std::array<int, kInstrumentSlots> last_note_{}; // per instrument, for glide
     std::uint32_t seed_ = 0x1234567u;
+    int slot_limit_ = kMaxVoices; // polyphony of the instrument start_voice() is starting a note for
     bool strict_cmi_ = false;
     bool strict_gb_ = false;
     bool strict_snes_ = false;

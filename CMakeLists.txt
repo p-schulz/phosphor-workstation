@@ -83,6 +83,7 @@ add_library(phosphor_core STATIC
     src/seq/sequencer.cpp
     src/seq/timing.cpp
     src/engine/voice_pool.cpp
+    src/engine/voice_pool_steal.cpp
     src/io/import.cpp
     src/io/instrument_io.cpp
     src/io/project.cpp

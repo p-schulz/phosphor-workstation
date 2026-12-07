@@ -267,6 +267,7 @@ json instrument_json(const model::Instrument& inst, int i, const std::string& au
         {"filterEnv", adsr_json(p.filter_env)},
         {"velToAmp", p.vel_to_amp},
         {"velToCutoff", p.vel_to_cutoff},
+        {"polyphony", p.polyphony}, // schemaVersion 9
     };
     o["kind"] = kKind[static_cast<std::size_t>(inst.kind)];
     if (inst.kind == model::InstrumentKind::Plugin) {
@@ -374,6 +375,7 @@ bool instrument_from_json(const json& o, model::Instrument& inst, const std::fil
     p.filter_env = adsr_from(o.value("filterEnv", json{}), d.filter_env);
     p.vel_to_amp = o.value("velToAmp", d.vel_to_amp);
     p.vel_to_cutoff = o.value("velToCutoff", d.vel_to_cutoff);
+    p.polyphony = std::clamp(o.value("polyphony", d.polyphony), 1, model::SamplerParams::kMaxPolyphony);
     inst.kind = static_cast<model::InstrumentKind>(index_of(kKind, o, "kind", 0));
     inst.plugin = inst.kind == model::InstrumentKind::Plugin ? o.value("plugin", 0u) : 0u;
     if (const auto w = o.find("wavetable"); w != o.end() && w->is_object()) {

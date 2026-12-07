@@ -165,6 +165,9 @@ bool migrate_project(std::string& text, std::string* error) {
     if (v == 7) { // 7 -> 8: EPIANO and PIANO kinds (M12); older projects have none
         v = 8;
     }
+    if (v == 8) { // 8 -> 9: per-instrument polyphony (M12 K5); missing means the default, 32
+        v = 9;
+    }
     j["schemaVersion"] = v;
     text = j.dump(2) + "\n";
     return true;

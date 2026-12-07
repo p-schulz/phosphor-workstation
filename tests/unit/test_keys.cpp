@@ -252,7 +252,7 @@ TEST_CASE("projects keep EPIANO and PIANO parameters", "[keys][project]") {
 
     std::string v7 = R"({"schemaVersion": 7, "instruments": [{"name": "OLD", "kind": "SYNTH"}], "song": {}})";
     REQUIRE(io::migrate_project(v7, &error));
-    CHECK(v7.find("\"schemaVersion\": 8") != std::string::npos);
+    CHECK(v7.find("\"schemaVersion\": " + std::to_string(io::kProjectSchemaVersion)) != std::string::npos);
 }
 
 TEST_CASE("EPIANO runs allocation-free with pedal, bends and snapshot swaps", "[keys][realtime]") {

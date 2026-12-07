@@ -38,33 +38,6 @@ void VoicePool::set_envelope(float attack_ms, float release_ms) noexcept {
     release_coef_ = std::exp(std::log(kSilence) / std::max(1.0f, release_ms * 0.001f * sample_rate_));
 }
 
-int VoicePool::pick_slot() noexcept {
-    int released = -1;
-    int quietest = -1;
-    for (int i = 0; i < limit_; ++i) {
-        const Voice& v = voices_[static_cast<std::size_t>(i)];
-        if (v.stage == Stage::Off) {
-            return i;
-        }
-        if (v.stage == Stage::Release &&
-            (released < 0 || v.order < voices_[static_cast<std::size_t>(released)].order)) {
-            released = i;
-        }
-        if (quietest < 0) {
-            quietest = i;
-        } else {
-            const Voice& q = voices_[static_cast<std::size_t>(quietest)];
-            const float lv = level(v);
-            const float lq = level(q);
-            if (lv < lq || (lv == lq && v.order < q.order)) {
-                quietest = i;
-            }
-        }
-    }
-    ++steals_;
-    return released >= 0 ? released : quietest;
-}
-
 void VoicePool::note_on(TestWave wave, int note, float velocity, int bus) noexcept {
     Voice& v = voices_[static_cast<std::size_t>(pick_slot())];
     v.bus = static_cast<std::uint8_t>(std::clamp(bus, 0, kBusCount - 1));
@@ -72,6 +45,7 @@ void VoicePool::note_on(TestWave wave, int note, float velocity, int bus) noexce
     v.wave = wave;
     v.note = note;
     v.order = next_order_++;
+    v.born = clock_;
     v.phase = 0.0;
     // Clicks: note 1 = accent (higher), else the plain click.
     v.phase_inc = (wave == TestWave::Click ? (note == 1 ? kClickHz * 1.5 : kClickHz) : note_hz(note)) / sample_rate_;
@@ -83,6 +57,9 @@ void VoicePool::note_on(TestWave wave, int note, float velocity, int bus) noexce
 }
 
 VoicePool::Voice& VoicePool::start_voice(Kind kind, int slot, int note, float velocity, int bus) noexcept {
+    if (Voice* own = steal_in_slot(slot, slot_limit_)) {
+        return init_voice(*own, kind, slot, note, velocity, bus);
+    }
     return init_voice(voices_[static_cast<std::size_t>(pick_slot())], kind, slot, note, velocity, bus);
 }
 
@@ -93,6 +70,7 @@ VoicePool::Voice& VoicePool::init_voice(Voice& v, Kind kind, int slot, int note,
     v.slot = slot;
     v.note = note;
     v.order = next_order_++;
+    v.born = clock_;
     v.velocity = std::clamp(velocity, 0.0f, 1.0f);
     v.sustained = false;
     return v;
@@ -105,6 +83,7 @@ void VoicePool::note_on_instrument(int slot, std::span<const SamplerBlock> block
     }
     const SamplerBlock& b = blocks[static_cast<std::size_t>(slot)];
     seed_ = seed_ * 1664525u + 1013904223u; // per-note noise seed
+    slot_limit_ = std::clamp(b.params.polyphony, 1, kMaxVoices);
     switch (b.kind) {
     case model::InstrumentKind::Sampler:
         note_on_sampler(slot, b, note, velocity, bus);
@@ -207,6 +186,14 @@ void VoicePool::note_on_instrument(int slot, std::span<const SamplerBlock> block
         if (!b.piano_tables || note < 0 || note > 127) {
             return;
         }
+        // One set of strings per key: a key that still sounds is struck again.
+        for (Voice& v : voices_) {
+            if (v.stage != Stage::Off && v.kind == Kind::Piano && v.slot == slot && v.note == note) {
+                init_voice(v, Kind::Piano, slot, note, velocity, bus);
+                v.pv.restrike(b.params, b.piano, *b.piano_tables, v.velocity, seed_);
+                return;
+            }
+        }
         Voice& v = start_voice(Kind::Piano, slot, note, velocity, bus);
         v.pv.start(b.params, b.piano, *b.piano_tables, note, v.velocity, sample_rate_, seed_);
         return;
@@ -220,54 +207,9 @@ void VoicePool::note_on_sampler(int slot, const SamplerBlock& block, int note, f
     if (!block.sample) {
         return;
     }
+    slot_limit_ = std::clamp(block.params.polyphony, 1, kMaxVoices); // also for drum pads playing it
     Voice& v = start_voice(Kind::Sampler, slot, note, velocity, bus);
     v.sv.start(block.sample, slot, block.params, note, v.velocity, sample_rate_);
-}
-
-void VoicePool::limit_kind(Kind kind, int max) noexcept {
-    for (int guard = 0; guard < kMaxVoices; ++guard) {
-        int count = 0;
-        Voice* oldest = nullptr;
-        for (Voice& v : voices_) {
-            if (v.stage != Stage::Off && v.kind == kind) {
-                ++count;
-                if (!oldest || v.order < oldest->order) {
-                    oldest = &v;
-                }
-            }
-        }
-        if (count < max || !oldest) {
-            return;
-        }
-        oldest->stage = Stage::Off;
-        oldest->sv.kill();
-        oldest->wv.kill();
-        oldest->snes.kill();
-        ++steals_;
-    }
-}
-
-int VoicePool::gb_channel_for(model::GbChannel c, Voice*& owner_out) noexcept {
-    auto owner = [&](int ch) -> Voice* {
-        for (Voice& v : voices_) {
-            if (v.stage != Stage::Off && v.kind == Kind::Gb && v.gb_channel == ch) {
-                return &v;
-            }
-        }
-        return nullptr;
-    };
-    int ch = c == model::GbChannel::Wave ? 2 : c == model::GbChannel::Noise ? 3 : 0;
-    if (c == model::GbChannel::Pulse) {
-        // Pulse 1 or 2: a free one, else the one whose note started first.
-        Voice* a = owner(0);
-        Voice* b = owner(1);
-        ch = !a ? 0 : !b ? 1 : (a->order <= b->order ? 0 : 1);
-    }
-    owner_out = owner(ch);
-    if (owner_out) {
-        ++steals_; // the old note ends; its voice plays on with the new one
-    }
-    return ch;
 }
 
 int VoicePool::active_of(model::InstrumentKind kind) const noexcept {
@@ -486,6 +428,7 @@ void VoicePool::render(float* left, float* right, std::size_t frames, std::span<
 
 void VoicePool::render(std::span<float* const> lefts, std::span<float* const> rights, std::size_t frames,
                        std::span<const SamplerBlock> blocks, double bpm) noexcept {
+    clock_ += frames;
     // Pitch modulation is updated every 32 frames (0.7 ms at 48 kHz): smooth enough for vibrato
     // and bend without a pow() per sample.
     constexpr std::size_t kChunk = 32;
