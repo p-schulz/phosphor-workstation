@@ -51,6 +51,41 @@ void PianoVoice::start(const model::SamplerParams& p, const model::PianoParams& 
     if (silent_) {
         return;
     }
+    excite(pp, key, velocity, seed);
+    damp_step_ = 1.0 - std::exp(-static_cast<double>(kChunk) / (0.02 * rate)); // 20 ms crossfade
+    hold_ = static_cast<float>(std::exp(-static_cast<double>(kChunk) / (0.05 * rate)));
+}
+
+void PianoVoice::restrike(const model::SamplerParams& p, const model::PianoParams& pp, const PianoTables& tables,
+                          float velocity, std::uint32_t seed) noexcept {
+    const PianoKey& key = tables.keys[static_cast<std::size_t>(std::clamp(note_, 0, 127))];
+    bool same = !silent_ && key.loops == loop_count_ && tables.excitation && tables.excitation->length > 0;
+    for (int i = 0; same && i < loop_count_; ++i) {
+        same = std::clamp(key.s[static_cast<std::size_t>(i)].delay, 1, kLineFrames) ==
+               loops_[static_cast<std::size_t>(i)].length;
+    }
+    if (!same) {
+        start(p, pp, tables, note_, velocity, rate_, seed);
+        return;
+    }
+    chain_.restrike(p, velocity);
+    exc_ = tables.excitation.get();
+    for (int i = 0; i < loop_count_; ++i) { // undamped losses again (the damper may have moved them)
+        const auto& c = key.s[static_cast<std::size_t>(i)];
+        Loop& l = loops_[static_cast<std::size_t>(i)];
+        l.b0 = c.loss.g * (1.0 + c.loss.a1);
+        l.a1 = c.loss.a1;
+        l.gain = c.gain * key.period * 0.5 * 0.25;
+    }
+    damped_ = false;
+    age_ = 0;
+    level_ = std::max(level_, 1.0f);
+    excite(pp, key, velocity, seed);
+}
+
+void PianoVoice::excite(const model::PianoParams& pp, const PianoKey& key, float velocity,
+                        std::uint32_t seed) noexcept {
+    const float rate = rate_;
     // Velocity 0..1 spans the layers (0.3 .. 5 m/s, even in log): crossfade the two around it.
     const double pos = std::clamp(static_cast<double>(velocity), 0.0, 1.0) * (PianoExcitation::kLayers - 1);
     const int l0 = std::min(static_cast<int>(pos), PianoExcitation::kLayers - 2);
@@ -66,8 +101,6 @@ void PianoVoice::start(const model::SamplerParams& p, const model::PianoParams& 
     thump_ = 0.08f * pp.key_noise * velocity * velocity;
     thump_dec_ = std::exp(-1.0f / (0.015f * rate));
     thump_lp_ = 0.0f;
-    damp_step_ = 1.0 - std::exp(-static_cast<double>(kChunk) / (0.02 * rate)); // 20 ms crossfade
-    hold_ = static_cast<float>(std::exp(-static_cast<double>(kChunk) / (0.05 * rate)));
 }
 
 void PianoVoice::release() noexcept {

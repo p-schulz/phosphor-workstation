@@ -27,6 +27,14 @@ public:
         svf_r_.reset();
     }
     void retrigger_note(int note) { note_ = note; } // legato: new key tracking, no envelope restart
+    // The same key struck again (PIANO): the envelopes attack again from where they are, so there is
+    // no click; the filter keeps its state.
+    void restrike(const model::SamplerParams& p, float velocity) {
+        velocity_ = std::clamp(velocity, 0.0f, 1.0f);
+        set(p);
+        amp_.gate_on();
+        fenv_.gate_on();
+    }
     void release() {
         amp_.gate_off();
         fenv_.gate_off();

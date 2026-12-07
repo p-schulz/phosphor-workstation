@@ -23,6 +23,11 @@ public:
     void attach(float* memory) noexcept { memory_ = memory; }
     void start(const model::SamplerParams& p, const model::PianoParams& pp, const PianoTables& tables, int note,
                float velocity, float rate, std::uint32_t seed) noexcept;
+    // The hammer strikes this voice's strings again (same key, still sounding): the strings keep
+    // vibrating, a new excitation is added and the damper lifts. Falls back to start() when the
+    // key's strings changed (new tables with other delay lengths) or the voice is silent.
+    void restrike(const model::SamplerParams& p, const model::PianoParams& pp, const PianoTables& tables,
+                  float velocity, std::uint32_t seed) noexcept;
     void release() noexcept;
     void kill() noexcept { chain_.kill(); }
     bool active() const noexcept { return chain_.active() && !silent_; }
@@ -54,6 +59,7 @@ private:
         double a1_damp = 0.0;
         double gain = 0.0; // excitation share
     };
+    void excite(const model::PianoParams& pp, const PianoKey& key, float velocity, std::uint32_t seed) noexcept;
     double excitation(int n) const noexcept;  // layer crossfade at sample n, minus its strike-point echo
     double step(Loop& l, double in) noexcept; // one sample: returns the delay line's output
 
