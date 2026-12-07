@@ -142,7 +142,9 @@ bool read_ports(const LilvPlugin* plugin, double rate, std::vector<Port>& ports,
                 if (LilvNode* sym = lilv_world_get(world.lilv(), u, n.unit_symbol, nullptr)) {
                     p.units = lilv_node_as_string(sym);
                     lilv_node_free(sym);
-                } else if (lilv_node_is_uri(u)) { // units:db -> "db"
+                }
+                // units:coef has the symbol "" in the spec: fall back to the name, as without the spec
+                if (p.units.empty() && lilv_node_is_uri(u)) { // units:db -> "db"
                     const std::string uri = lilv_node_as_uri(u);
                     p.units = uri.substr(uri.find_last_of("#/") + 1);
                 }
