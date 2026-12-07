@@ -7,22 +7,13 @@
 #include <vector>
 
 #include "engine/plugin.h"
+#include "plugins/plugin_class.h"
 
 // VST3 hosting (M10 P1, docs/plugins.md §4). This header is free of SDK headers; the SDK (3.8, MIT)
 // stays inside src/plugins/vst3/. UI thread, except Processor::process (audio thread).
 namespace phos::plugins::vst3 {
 
-// One plugin class of a module, as the scan reports it.
-struct ClassEntry {
-    std::string id; // class UID, 32 hex digits
-    std::string name;
-    std::string vendor;
-    std::string version;
-    std::string categories; // sub-categories, "Instrument|Synth", "Fx|Delay"
-    bool instrument = false;
-    bool loads = false; // an instance could be created, set up and activated
-    std::string error;  // why not
-};
+using ClassEntry = PluginClass;
 
 // The folders this platform's hosts search (the SDK's list), then those in PHOSPHOR_VST3_PATH
 // (separated by ':'). Existing .vst3 bundles in them, sorted.

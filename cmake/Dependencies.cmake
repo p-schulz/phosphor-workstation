@@ -151,6 +151,80 @@ if(PHOS_PLUGINS)
     set_target_properties(vst3_hosting PROPERTIES CXX_STANDARD 20)
 endif()
 
+# LV2 hosting (M10 P4, ADR 0002): the LV2 headers and lilv with serd, sord, sratom, zix — all ISC.
+# Their meson builds are skipped (SOURCE_SUBDIR phos-none); the sources configure themselves through
+# __has_include, so each is one static library here. Not on Windows yet (M11).
+if(PHOS_PLUGINS AND NOT WIN32)
+    set(PHOS_LV2 ON)
+    foreach(dep IN ITEMS "lv2 lv2/lv2 v1.18.10" "zix drobilla/zix v0.8.2" "serd drobilla/serd v0.32.10"
+                         "sord drobilla/sord v0.16.22" "sratom lv2/sratom v0.6.22" "lilv lv2/lilv v0.28.0")
+        separate_arguments(dep)
+        list(GET dep 0 dep_name)
+        list(GET dep 1 dep_repo)
+        list(GET dep 2 dep_tag)
+        FetchContent_Declare(${dep_name}
+            GIT_REPOSITORY https://github.com/${dep_repo}.git
+            GIT_TAG ${dep_tag}
+            GIT_SHALLOW TRUE
+            SOURCE_SUBDIR phos-none)
+    endforeach()
+    FetchContent_MakeAvailable(lv2 zix serd sord sratom lilv)
+
+    add_library(lv2_headers INTERFACE)
+    target_include_directories(lv2_headers SYSTEM INTERFACE ${lv2_SOURCE_DIR}/include)
+
+    if(APPLE)
+        set(phos_lv2_posix _DARWIN_C_SOURCE)
+    else()
+        set(phos_lv2_posix _GNU_SOURCE _POSIX_C_SOURCE=200809L _XOPEN_SOURCE=600)
+    endif()
+    # name, source dir, sources (relative to src/), private defines
+    function(phos_lv2_lib name dir)
+        cmake_parse_arguments(ARG "" "" "SOURCES;DEFINES;LINK" ${ARGN})
+        list(TRANSFORM ARG_SOURCES PREPEND ${dir}/src/)
+        add_library(${name} STATIC ${ARG_SOURCES})
+        string(TOUPPER ${name} upper)
+        target_include_directories(${name} SYSTEM PUBLIC ${dir}/include)
+        target_include_directories(${name} PRIVATE ${dir}/src)
+        target_compile_definitions(${name} PUBLIC ${upper}_STATIC PRIVATE ${upper}_INTERNAL ${ARG_DEFINES})
+        target_link_libraries(${name} PUBLIC ${ARG_LINK})
+        set_target_properties(${name} PROPERTIES C_STANDARD 99 POSITION_INDEPENDENT_CODE ON)
+    endfunction()
+
+    phos_lv2_lib(zix ${zix_SOURCE_DIR}
+        SOURCES allocator.c btree.c bump_allocator.c digest.c errno_status.c filesystem.c hash.c path.c
+                ring.c status.c string_view.c system.c tree.c
+                posix/environment_posix.c posix/filesystem_posix.c posix/system_posix.c
+        DEFINES ${phos_lv2_posix})
+    phos_lv2_lib(serd ${serd_SOURCE_DIR}
+        SOURCES base64.c byte_source.c env.c n3.c node.c read_utf8.c reader.c string.c system.c uri.c writer.c
+        DEFINES ${phos_lv2_posix})
+    phos_lv2_lib(sord ${sord_SOURCE_DIR}
+        SOURCES sord.c syntax.c
+        DEFINES SORD_VERSION="0.16.22"
+        LINK zix serd)
+    phos_lv2_lib(sratom ${sratom_SOURCE_DIR}
+        SOURCES sratom.c
+        LINK serd sord lv2_headers)
+    # The folders lilv searches when LV2_PATH is not set; PHOSPHOR's bundle finder uses the same list.
+    if(APPLE)
+        set(PHOS_LV2_DEFAULT_PATH
+            "~/.lv2:~/Library/Audio/Plug-Ins/LV2:/usr/local/lib/lv2:/usr/lib/lv2:/Library/Audio/Plug-Ins/LV2")
+    else()
+        set(PHOS_LV2_DEFAULT_PATH "~/.lv2:/usr/local/lib/lv2:/usr/lib/lv2")
+        if(CMAKE_LIBRARY_ARCHITECTURE) # Debian multiarch: /usr/lib/aarch64-linux-gnu/lv2
+            string(APPEND PHOS_LV2_DEFAULT_PATH
+                   ":/usr/local/lib/${CMAKE_LIBRARY_ARCHITECTURE}/lv2:/usr/lib/${CMAKE_LIBRARY_ARCHITECTURE}/lv2")
+        endif()
+    endif()
+    phos_lv2_lib(lilv ${lilv_SOURCE_DIR}
+        SOURCES collections.c dylib.c instance.c lib.c load_skimmer.c node.c node_hash.c node_skimmer.c
+                plugin.c pluginclass.c port.c query.c scalepoint.c state.c string_util.c syntax_skimmer.c
+                sys_util.c type_skimmer.c ui.c uris.c world.c
+        DEFINES LILV_VERSION="0.28.0" LILV_DEFAULT_LV2_PATH="${PHOS_LV2_DEFAULT_PATH}" ${phos_lv2_posix}
+        LINK zix serd sord sratom lv2_headers ${CMAKE_DL_LIBS} m)
+endif()
+
 if(PHOS_BUILD_TESTS)
     # Catch2 v3 — BSL-1.0
     FetchContent_Declare(Catch2

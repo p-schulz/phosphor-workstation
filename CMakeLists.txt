@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.24)
 
 if(APPLE)
     # GLFW's Cocoa backend is plain Objective-C; enable OBJC so it is compiled as such.
-    project(phosphor VERSION 0.1.0 LANGUAGES C CXX OBJC)
+    project(phosphor VERSION 0.1.0 LANGUAGES C CXX OBJC OBJCXX) # OBJCXX: the VST3 module loader (macOS)
 else()
     project(phosphor VERSION 0.1.0 LANGUAGES C CXX)
 endif()
@@ -16,6 +16,8 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 option(PHOS_WERROR "Treat warnings in own code as errors" OFF)
 option(PHOS_BUILD_TESTS "Build phosphor_tests" ON)
 option(PHOS_BUILD_APP "Build the windowed app (needs GLFW + OpenGL)" ON)
+option(PHOS_PLUGINS "Host external plugins (M10: VST3, LV2)" ON)
+option(PHOS_VST3_POSIX_LOADER "Use the SDK's Linux (dlopen) module loader on every platform" OFF)
 option(PHOS_NATIVE "Tune for the CPU of the build machine (builds on the device, e.g. a Raspberry Pi)" OFF)
 
 # Set before the dependencies so they are tuned too. Not for builds that run on other machines.
@@ -47,6 +49,7 @@ add_library(phosphor_core STATIC
     src/dsp/plate.cpp
     src/dsp/gate_reverb.cpp
     src/dsp/limiter.cpp
+    src/dsp/spectrum.cpp
     src/dsp/stretch.cpp
     src/dsp/yin.cpp
     src/engine/engine.cpp
@@ -56,6 +59,7 @@ add_library(phosphor_core STATIC
     src/engine/loop_player.cpp
     src/engine/snapshot_builder.cpp
     src/engine/offline.cpp
+    src/engine/plugin.cpp
     src/content/gm.cpp
     src/content/presets.cpp
     src/content/templates.cpp
@@ -84,6 +88,7 @@ add_library(phosphor_core STATIC
     src/io/wav.cpp
     src/model/chip.cpp
     src/model/fx.cpp
+    src/model/plugin.cpp
     src/model/sample_data.cpp
     src/model/workspace.cpp
 )
@@ -113,6 +118,7 @@ add_library(phosphor_ui STATIC
     src/ui/commands.cpp
     src/ui/display_profile.cpp
     src/ui/key_map.cpp
+    src/ui/midi_learn.cpp
     src/ui/mix_commands.cpp
     src/ui/render.cpp
     src/ui/settings.cpp
@@ -121,11 +127,16 @@ add_library(phosphor_ui STATIC
     src/ui/ui_commands.cpp
     src/ui/side_keys.cpp
     src/ui/widgets.cpp
+    src/ui/demo_plugin.cpp
+    src/ui/plugin_commands.cpp
+    src/ui/pages/page_analyser.cpp
+    src/ui/pages/page_external.cpp
     src/ui/pages/page_chip.cpp
     src/ui/pages/page_chip_gb.cpp
     src/ui/pages/page_chip_snes.cpp
     src/ui/pages/page_composer.cpp
     src/ui/pages/page_composer_draw.cpp
+    src/ui/pages/page_composer_learn.cpp
     src/ui/pages/page_control.cpp
     src/ui/pages/page_disk.cpp
     src/ui/pages/page_harmonics.cpp
@@ -133,6 +144,7 @@ add_library(phosphor_ui STATIC
     src/ui/pages/page_index.cpp
     src/ui/pages/page_keyboard.cpp
     src/ui/pages/page_loops.cpp
+    src/ui/pages/midi_map_view.cpp
     src/ui/pages/midi_out_view.cpp
     src/ui/pages/automation_view.cpp
     src/ui/pages/page_mixer.cpp
@@ -151,6 +163,38 @@ target_link_libraries(phosphor_ui PUBLIC phosphor_core PRIVATE stb)
 phos_set_warnings(phosphor_ui)
 
 # ---------------------------------------------------------------------------
+# phosphor_plugins — external plugins (M10, docs/plugins.md), outside phosphor_core / _ui. Without
+# PHOS_PLUGINS the host is built without formats: every plugin is a placeholder.
+# ---------------------------------------------------------------------------
+add_library(phosphor_plugins STATIC
+    src/plugins/catalog.cpp
+    src/plugins/plugin_host.cpp
+)
+target_include_directories(phosphor_plugins PUBLIC src)
+target_link_libraries(phosphor_plugins PUBLIC phosphor_core)
+if(PHOS_PLUGINS)
+    target_sources(phosphor_plugins PRIVATE
+        src/plugins/vst3/vst3_module.cpp
+        src/plugins/vst3/vst3_plugin.cpp
+        src/plugins/vst3/vst3_processor.cpp
+        src/plugins/vst3/vst3_scan.cpp)
+    target_link_libraries(phosphor_plugins PRIVATE vst3_hosting)
+    target_compile_definitions(phosphor_plugins PUBLIC PHOS_HAVE_VST3=1)
+endif()
+if(PHOS_LV2)
+    target_sources(phosphor_plugins PRIVATE
+        src/plugins/lv2/lv2_world.cpp
+        src/plugins/lv2/lv2_processor.cpp
+        src/plugins/lv2/lv2_ports.cpp
+        src/plugins/lv2/lv2_scan.cpp)
+    find_package(Threads REQUIRED)
+    target_link_libraries(phosphor_plugins PRIVATE lilv Threads::Threads)
+    target_compile_definitions(phosphor_plugins PUBLIC PHOS_HAVE_LV2=1
+                               PRIVATE PHOS_LV2_DEFAULT_PATH="${PHOS_LV2_DEFAULT_PATH}")
+endif()
+phos_set_warnings(phosphor_plugins)
+
+# ---------------------------------------------------------------------------
 # App: platform layer + executable
 # ---------------------------------------------------------------------------
 if(PHOS_BUILD_APP)
@@ -164,6 +208,7 @@ if(PHOS_BUILD_APP)
     )
     target_include_directories(phosphor_platform PUBLIC src)
     target_link_libraries(phosphor_platform PUBLIC phosphor_ui glfw glad PRIVATE miniaudio libremidi)
+
     phos_set_warnings(phosphor_platform)
     if(APPLE)
         target_compile_definitions(phosphor_platform PRIVATE GL_SILENCE_DEPRECATION)
@@ -181,9 +226,11 @@ if(PHOS_BUILD_APP)
         src/app/app_song.cpp
         src/app/cli.cpp
         src/app/headless.cpp
+        src/app/plugins_cli.cpp
+        src/app/app_plugins.cpp
         src/app/tools.cpp
     )
-    target_link_libraries(phosphor PRIVATE phosphor_platform)
+    target_link_libraries(phosphor PRIVATE phosphor_platform phosphor_plugins)
     phos_set_warnings(phosphor)
 
     # midi_probe: virtual MIDI source for burst / latency tests (tools/midi_probe).
@@ -210,6 +257,33 @@ phos_set_warnings(fontpack)
 # fixturegen: writes the WAV fixtures for import tests (tests/fixtures/make_fixtures.sh).
 add_executable(fixturegen tools/fixturegen/fixturegen.cpp)
 phos_set_warnings(fixturegen)
+
+# docgen: plot data and PAPER screenshots for the manual (docs/manual, `manual` target).
+add_executable(docgen tools/docgen/docgen.cpp)
+target_link_libraries(docgen PRIVATE phosphor_ui)
+target_compile_definitions(docgen PRIVATE PHOS_ASSET_DIR="${PHOS_ASSET_DIR}")
+phos_set_warnings(docgen)
+
+# The manual (docs/manual): sources copied into <build>/manual, plot data and PAPER screenshots from
+# docgen (run from the source root: it reads the example projects), then latexmk. Needs a TeX
+# distribution with pgfplots (MacTeX / TeX Live).
+find_program(LATEXMK_EXE NAMES latexmk)
+set(PHOS_MANUAL_DIR ${CMAKE_BINARY_DIR}/manual)
+if(LATEXMK_EXE)
+    add_custom_target(manual
+        COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/docs/manual ${PHOS_MANUAL_DIR}
+        COMMAND $<TARGET_FILE:docgen> data ${PHOS_MANUAL_DIR}/data
+        COMMAND $<TARGET_FILE:docgen> shots ${PHOS_MANUAL_DIR}/img
+        COMMAND ${CMAKE_COMMAND} -E chdir ${PHOS_MANUAL_DIR}
+                ${LATEXMK_EXE} -pdf -interaction=nonstopmode -halt-on-error -quiet phosphor-manual.tex
+        COMMAND ${CMAKE_COMMAND} -E echo "manual: ${PHOS_MANUAL_DIR}/phosphor-manual.pdf"
+        DEPENDS docgen
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+        COMMENT "Building the manual"
+        VERBATIM)
+else()
+    add_custom_target(manual COMMAND ${CMAKE_COMMAND} -E echo "latexmk not found; install MacTeX / TeX Live")
+endif()
 
 # examplegen: writes the example instrument library and projects into examples/ (`examples` target).
 add_executable(examplegen tools/examplegen/examplegen.cpp)
@@ -239,13 +313,24 @@ endif()
 # ---------------------------------------------------------------------------
 # clang-format
 # ---------------------------------------------------------------------------
+# Only lines that changed are formatted; the existing code keeps its hand-aligned tables.
+#   format         lines changed since the last commit (staged or not)
+#   format_branch  lines changed since main (run before merging a branch)
 find_program(CLANG_FORMAT_EXE NAMES clang-format)
-if(CLANG_FORMAT_EXE)
-    file(GLOB_RECURSE PHOS_FORMAT_SOURCES CONFIGURE_DEPENDS
-        ${CMAKE_SOURCE_DIR}/src/*.cpp ${CMAKE_SOURCE_DIR}/src/*.h
-        ${CMAKE_SOURCE_DIR}/tests/*.cpp ${CMAKE_SOURCE_DIR}/tests/*.h
-        ${CMAKE_SOURCE_DIR}/tools/*.cpp)
-    add_custom_target(format COMMAND ${CLANG_FORMAT_EXE} -i ${PHOS_FORMAT_SOURCES} COMMENT "clang-format")
+find_program(GIT_CLANG_FORMAT_EXE NAMES git-clang-format)
+if(CLANG_FORMAT_EXE AND GIT_CLANG_FORMAT_EXE)
+    foreach(pair "format;HEAD;changed lines" "format_branch;main;lines changed since main")
+        list(GET pair 0 t)
+        list(GET pair 1 base)
+        list(GET pair 2 what)
+        add_custom_target(${t}
+            COMMAND ${CMAKE_COMMAND} -DGCF=${GIT_CLANG_FORMAT_EXE} -DCF=${CLANG_FORMAT_EXE} -DBASE=${base}
+                    -DSRC=${CMAKE_SOURCE_DIR} -P ${CMAKE_SOURCE_DIR}/cmake/GitClangFormat.cmake
+            COMMENT "clang-format (${what})" VERBATIM)
+    endforeach()
 else()
-    add_custom_target(format COMMAND ${CMAKE_COMMAND} -E echo "clang-format not found; install LLVM to use this target")
+    foreach(t format format_branch)
+        add_custom_target(${t} COMMAND ${CMAKE_COMMAND} -E echo
+            "clang-format / git-clang-format not found; install LLVM (brew install clang-format)")
+    endforeach()
 endif()

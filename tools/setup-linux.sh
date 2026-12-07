@@ -116,3 +116,4 @@ else
     echo "== SOME TESTS FAILED: please send the output above."
 fi
 echo "Start PHOSPHOR with: tools/run-linux.sh"
+echo "Device setup (audio fixes, start with the desktop): tools/setup-device.sh"

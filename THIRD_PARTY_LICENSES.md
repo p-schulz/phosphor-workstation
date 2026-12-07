@@ -45,6 +45,31 @@ https://github.com/Signalsmith-Audio/signalsmith-stretch/blob/1.4.0/LICENSE.txt
 ## Signalsmith Linear 0.6.4 — MIT
 Copyright (c) 2025 Signalsmith Audio. https://github.com/Signalsmith-Audio/linear/blob/0.6.4/LICENSE.txt
 
+## VST3 SDK 3.8.1 (pluginterfaces, public.sdk) — MIT
+Copyright (c) 2026, Steinberg Media Technologies GmbH.
+https://github.com/steinbergmedia/vst3sdk/blob/v3.8.1_build_84/LICENSE.txt
+VST is a registered trademark of Steinberg Media Technologies GmbH; PHOSPHOR shows the word "VST3" as a
+format name only, without the logo.
+
+## LV2 headers 1.18.10 — ISC
+Copyright 2006-2012 Steve Harris, David Robillard; 2000-2002 Richard W.E. Furse, Paul Barton-Davis,
+Stefan Westerfeld; and the authors named in the headers. https://github.com/lv2/lv2/blob/v1.18.10/COPYING
+
+## lilv 0.28.0, serd 0.32.10, sord 0.16.22, sratom 0.6.22, zix 0.8.2 — ISC
+Copyright 2011-2026 David Robillard <d@drobilla.net>.
+https://github.com/lv2/lilv/blob/v0.28.0/COPYING, https://github.com/drobilla/serd/blob/v0.32.10/COPYING,
+https://github.com/drobilla/sord/blob/v0.16.22/COPYING, https://github.com/lv2/sratom/blob/v0.6.22/COPYING,
+https://github.com/drobilla/zix/blob/v0.8.2/COPYING
+
+Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is
+hereby granted, provided that the above copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE
+INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE,
+DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
+CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
 ## Catch2 3.16.1 — Boost Software License 1.0 (tests only, not shipped)
 https://github.com/catchorg/Catch2/blob/v3.16.1/LICENSE.txt
 

@@ -54,7 +54,8 @@ json class_json(const PluginClass& c) {
             {"categories", c.categories},
             {"instrument", c.instrument},
             {"loads", c.loads},
-            {"error", c.error}};
+            {"error", c.error},
+            {"hangs_on_free", c.hangs_on_free}};
 }
 
 PluginClass class_from(const json& j) {
@@ -67,6 +68,7 @@ PluginClass class_from(const json& j) {
     c.instrument = j.value("instrument", false);
     c.loads = j.value("loads", false);
     c.error = j.value("error", "");
+    c.hangs_on_free = j.value("hangs_on_free", false);
     return c;
 }
 

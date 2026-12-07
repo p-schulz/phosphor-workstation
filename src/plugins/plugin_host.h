@@ -21,7 +21,7 @@ public:
 
     std::shared_ptr<engine::PluginInstance> create(const model::PluginRef& ref, double sample_rate) override;
 
-    // Formats this build can load, for Page X and PLUGINS ("VST3").
+    // Formats this build can load, for Page X and PLUGINS ("VST3 LV2").
     std::string formats() const;
 
     // The catalog file (plugins.json in the settings folder); loaded when it exists.

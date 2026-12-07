@@ -94,6 +94,29 @@ if(PHOS_PLUGINS)
         PHOS_TEST_VST3_DIR="${PHOS_TEST_VST3_DIR}"
         PHOS_SCAN_CHILD="$<TARGET_FILE:phos_scan_child>")
 endif()
+# LV2 hosting (M10 P4): a test bundle (gain effect, sine instrument with worker and state), a bundle
+# that crashes the scan and one whose cleanup never returns; each a folder with its manifest.
+if(PHOS_LV2)
+    set(PHOS_TEST_LV2_DIR ${CMAKE_CURRENT_BINARY_DIR}/lv2)
+    function(phos_test_lv2 name manifest)
+        set(bundle ${PHOS_TEST_LV2_DIR}/${name}.lv2)
+        add_library(${name}_lv2 MODULE plugins/phos_test_lv2.cpp)
+        target_link_libraries(${name}_lv2 PRIVATE lv2_headers)
+        target_compile_definitions(${name}_lv2 PRIVATE ${ARGN})
+        set_target_properties(${name}_lv2 PROPERTIES PREFIX "" OUTPUT_NAME ${name} CXX_VISIBILITY_PRESET hidden
+                                                     LIBRARY_OUTPUT_DIRECTORY ${bundle})
+        set(BINARY ${name}${CMAKE_SHARED_MODULE_SUFFIX})
+        configure_file(plugins/lv2/${manifest} ${bundle}/manifest.ttl @ONLY)
+        add_dependencies(phosphor_tests ${name}_lv2)
+    endfunction()
+    phos_test_lv2(phos_test manifest.ttl.in)
+    configure_file(plugins/lv2/phos_test.ttl ${PHOS_TEST_LV2_DIR}/phos_test.lv2/phos_test.ttl COPYONLY)
+    phos_test_lv2(phos_crash crash_manifest.ttl.in PHOS_TEST_CRASH=1)
+    phos_test_lv2(phos_hang hang_manifest.ttl.in PHOS_TEST_HANG=1)
+
+    target_sources(phosphor_tests PRIVATE unit/test_lv2.cpp)
+    target_compile_definitions(phosphor_tests PRIVATE PHOS_TEST_LV2_DIR="${PHOS_TEST_LV2_DIR}")
+endif()
 catch_discover_tests(phosphor_tests DISCOVERY_MODE PRE_TEST)
 
 # Golden images: rewritten only on purpose (`cmake --build <preset> --target update_goldens`).
