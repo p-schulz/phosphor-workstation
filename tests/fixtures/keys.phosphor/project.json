@@ -136,10 +136,10 @@
     },
     {
       "amp": {
-        "attackMs": 2.0,
-        "decayMs": 300.0,
-        "releaseMs": 200.0,
-        "sustain": 1.0
+        "attackMs": 0.5,
+        "decayMs": 10.0,
+        "sustain": 1.0,
+        "releaseMs": 3000.0
       },
       "cutoffHz": 8000.0,
       "envAmount": 0.0,
@@ -153,18 +153,30 @@
       "fineCents": 0.0,
       "interp": "HERMITE",
       "keyTrack": 0.0,
-      "kind": "SAMPLER",
+      "kind": "PIANO",
       "loop": "OFF",
       "loopEnd": 0,
       "loopStart": 0,
-      "name": "EMPTY",
+      "name": "GRAND",
       "pan": 0.0,
       "resonance": 0.0,
       "rootNote": 60,
       "sample": null,
-      "velToAmp": 1.0,
+      "velToAmp": 0.0,
       "velToCutoff": 0.0,
-      "volumeDb": 0.0
+      "volumeDb": 0.0,
+      "piano": {
+        "hardness": 0.5,
+        "unisonCents": 0.8,
+        "inharm": 1.0,
+        "stretch": true,
+        "decay": 1.0,
+        "damperMs": 250.0,
+        "body": 0.6,
+        "resonance": 0.3,
+        "keyNoise": 0.2,
+        "bright": 0.5
+      }
     },
     {
       "amp": {
@@ -705,6 +717,69 @@
             300,
             72,
             91
+          ],
+          [
+            3,
+            0,
+            3600,
+            36,
+            100
+          ],
+          [
+            3,
+            0,
+            3600,
+            48,
+            80
+          ],
+          [
+            3,
+            0,
+            3600,
+            55,
+            75
+          ],
+          [
+            3,
+            0,
+            3600,
+            64,
+            85
+          ],
+          [
+            3,
+            0,
+            3600,
+            72,
+            70
+          ],
+          [
+            3,
+            1920,
+            200,
+            91,
+            65
+          ],
+          [
+            3,
+            2160,
+            200,
+            88,
+            65
+          ],
+          [
+            3,
+            2400,
+            200,
+            84,
+            65
+          ],
+          [
+            3,
+            2640,
+            200,
+            96,
+            65
           ]
         ],
         "steps": 16
