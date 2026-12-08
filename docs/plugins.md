@@ -272,6 +272,9 @@ notes and parameter changes; the least host code of all.
   Open: **ZynAddSubFX effects** always process their nominal block length whatever `frames` is (without
   declaring `bufsz:fixedBlockLength`), so they break under the engine's sub-block effect calls; the
   state round trip and render = live with real plugins are not yet checked.
+  2026-12-08: the USB-stick archive (`tools/pack-offline.sh`) bundles the LV2 sources, so uConsole builds
+  from it have LV2 hosting without GitHub; `tools/setup-linux.sh --lv2-plugins` installs test plugins.
+  Device checklist: `docs/checklists/m10-lv2-uconsole.md`.
 
 ## 9. Risks
 

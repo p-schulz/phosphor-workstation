@@ -581,6 +581,7 @@ Started 2026-11-30 alongside M9's open items (ADR 0003); architecture in ADR 000
   - 2026-11-30: all but automation done (Page X, commands, MIDI learn, background scan; `docs/plugins.md` §8 Status). Automation of any parameter needs a per-plugin CC -> parameter map in the project (schema 8): proposed, waiting for the owner.
 - [ ] P4: LV2 (lilv, ISC): effects and instruments, state, worker
   - 2026-12-01: hosting, scan, worker, state and tests done (docs/plugins.md §8 Status); open: Zyn FX need fixed blocks, real-plugin state round trip and render checks.
+  - 2026-12-08: uConsole test builds get LV2: `tools/pack-offline.sh` bundles the LV2 sources (lv2, zix, serd, sord, sratom, lilv; without their tests and docs) next to the VST3 SDK, and takes them from `build/linux-debug/_deps` when there is no Mac build; `tools/setup-linux.sh [--lv2-plugins]` optionally installs light LV2 test plugins (x42-plugins, Dragonfly Reverb, MDA, setBfree, LSP; each skipped if missing) and reports whether the build has LV2. Checked here: the packed archive (67 MB) configures with `FETCHCONTENT_FULLY_DISCONNECTED` from `deps/` only, builds, and passes all 263 tests including the 8 LV2 tests (one timing test failed under `-j8` load, passes alone). Device steps: `docs/checklists/m10-lv2-uconsole.md`.
 - [ ] P5: offline render with own instances, latency display, delay compensation
 - [ ] P6: Audio Units on macOS (AUv2 API, also AUv3)
 - [ ] P7: CLAP

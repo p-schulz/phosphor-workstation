@@ -88,15 +88,22 @@ cmake --preset linux-debug && cmake --build --preset linux-debug && ctest --pres
   are good tests too.
 - **Navigation:** the trackball is the light pen; the side keys or the keyboard move between pages.
 
-**Plugins (VST3, M10):** install them in `~/.vst3`, `/usr/lib/vst3` or `/usr/local/lib/vst3` (or list
-extra folders in `PHOSPHOR_VST3_PATH`, separated by `:`), then:
+**Plugins (VST3 and LV2, M10):** VST3 modules go in `~/.vst3`, `/usr/lib/vst3` or `/usr/local/lib/vst3`
+(extra folders in `PHOSPHOR_VST3_PATH`, separated by `:`). LV2 bundles go in `~/.lv2`, `/usr/lib/lv2`,
+`/usr/local/lib/lv2` or Debian's `/usr/lib/aarch64-linux-gnu/lv2` (or `LV2_PATH` instead of those, plus
+`PHOSPHOR_LV2_PATH` for extra folders). LV2 hosting is built in: lilv and the LV2 headers come with the
+pinned sources (in `deps/` of the USB-stick archive), no package needed; `setup-linux.sh` ends with
+"LV2 hosting: on". For testing, `tools/setup-linux.sh release --lv2-plugins` also installs a few light
+LV2 plugins from Debian (x42-plugins, Dragonfly Reverb, MDA, setBfree, LSP; any the archive lacks is
+skipped). Then:
 
 ```sh
 build/linux-release/phosphor --scan-plugins       # each module in a child process -> plugins.json
 build/linux-release/phosphor --probe-plugin "<name>"   # C4 into one plugin: level, CPU, allocations
 ```
 A module that crashes or hangs the scan is blocked; `--scan-plugins --rescan` tries it again. Send
-the output of both commands back (with PATCH.md if something needed fixing).
+the output of both commands back (with PATCH.md if something needed fixing). The device test for LV2,
+step by step: [checklists/m10-lv2-uconsole.md](checklists/m10-lv2-uconsole.md).
 
 ## 5. Start with the desktop
 
