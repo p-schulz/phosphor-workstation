@@ -49,6 +49,8 @@ void EpianoVoice::start(const model::SamplerParams& p, const model::EpianoParams
     silent_ = false;
     level_ = 1.0f;
     age_ = 0;
+    chunk_pos_ = 0;
+    chunk_peak_ = 0.0f;
     thump_ = 0.0f;
     thump_lp_ = 0.0f;
     prev_flux_ = 0.0;
@@ -191,8 +193,8 @@ void EpianoVoice::render(float* left, float* right, std::size_t frames, const mo
     const float noise_level = e.noise;
     std::size_t i = 0;
     while (i < frames) {
-        const std::size_t n = std::min(kChunk, frames - i);
-        if (damped_) {
+        const std::size_t n = std::min(kChunk - chunk_pos_, frames - i);
+        if (damped_ && chunk_pos_ == 0) {
             if (model_ == model::EpianoModel::Fm) {
                 dec_c_ += (dec_c_target_ - dec_c_) * damp_step_;
             } else {
@@ -202,7 +204,7 @@ void EpianoVoice::render(float* left, float* right, std::size_t frames, const mo
                 }
             }
         }
-        float peak = 0.0f;
+        float peak = chunk_peak_;
         for (std::size_t j = 0; j < n; ++j) {
             float y = model_ == model::EpianoModel::Fm ? sample_fm(e) : sample_bar(model_);
             if (thump_ > 1e-6f) {
@@ -215,7 +217,13 @@ void EpianoVoice::render(float* left, float* right, std::size_t frames, const mo
             peak = std::max(peak, std::fabs(y));
             chain_.process(y, y, 1.0f, left[i + j], right[i + j]);
         }
-        level_ = std::max(peak, level_ * hold_); // peak hold, 50 ms time constant
+        chunk_peak_ = peak;
+        chunk_pos_ += static_cast<std::uint32_t>(n);
+        if (chunk_pos_ == kChunk) {
+            level_ = std::max(peak, level_ * hold_); // peak hold, 50 ms time constant
+            chunk_pos_ = 0;
+            chunk_peak_ = 0.0f;
+        }
         age_ += static_cast<std::uint32_t>(n);
         i += n;
     }

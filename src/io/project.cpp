@@ -168,6 +168,9 @@ bool migrate_project(std::string& text, std::string* error) {
     if (v == 8) { // 8 -> 9: per-instrument polyphony (M12 K5); missing means the default, 32
         v = 9;
     }
+    if (v == 9) { // 9 -> 10: effect type TREMOLO (M12 K1); v9 files cannot contain it, nothing to change
+        v = 10;
+    }
     j["schemaVersion"] = v;
     text = j.dump(2) + "\n";
     return true;

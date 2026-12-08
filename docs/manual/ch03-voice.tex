@@ -2,7 +2,7 @@
 
 \section{Instruments, voices, tracks}
 
-A project has 16 \emph{instruments}. An instrument is a sound definition of one of six kinds:
+A project has 16 \emph{instruments}. An instrument is a sound definition of one of eight kinds:
 
 \begin{center}\small
 \begin{tabular}{lll}
@@ -12,7 +12,9 @@ A project has 16 \emph{instruments}. An instrument is a sound definition of one 
 \fld{SYNTH} & two band-limited oscillators, sub, noise, unison, LFO & 5, 7 \\
 \fld{DRUM} & 16 synthesised drum pads & 5 \\
 \fld{GB} & a Game Boy sound channel & C \\
-\fld{SNES} & a Super Nintendo voice playing a BRR sample & C \\\bottomrule
+\fld{SNES} & a Super Nintendo voice playing a BRR sample & C \\
+\fld{EPIANO} & a modelled electric piano (Chapter~\ref{ch:keys}) & 5, 7 \\
+\fld{PIANO} & a modelled acoustic piano (Chapter~\ref{ch:keys}) & 5, 7 \\\bottomrule
 \end{tabular}
 \end{center}
 
@@ -192,7 +194,7 @@ selection band and the dotted loop markers.}
 \fld{LOOP LEN} in seconds.}
 
 \section*{Summary}
-Sixteen instruments of six kinds feed a pool of 32 voices. A voice runs filter, envelope, gain
+Sixteen instruments of eight kinds feed a pool of 32 voices. A voice runs filter, envelope, gain
 (\ref{eq:voice-gain}) and constant-power pan (\ref{eq:pan}). Envelope segments are exponential and
 reach $-80\dB$ of their distance in their nominal time (\ref{eq:env-coef}). The sampler steps
 through its sample by (\ref{eq:sampler-step}) and interpolates with \fld{DROP}, \fld{LIN} or

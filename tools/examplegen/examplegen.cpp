@@ -2,8 +2,8 @@
 // is synthesised or rendered offline):
 //   examples/library/*.phinst      an instrument library (Game Boy, SNES, vaporwave, shapes, GM)
 //   examples/projects/*.phosphor   GB ADVENTURE, SNES FIELD, VAPOR PLAZA, GATED DRUMS, WAVEFORMS, GRAND
-//                                  PIANO (grand_piano.cpp): built by loading instruments back from that
-//                                  library, like a user would
+//                                  PIANO (grand_piano.cpp), ELECTRIC PIANO (electric_piano.cpp): built
+//                                  by loading instruments back from that library, like a user would
 //   examples/midi/GB ADVENTURE.mid the GB song as MIDI, for "IMPORT" with the library
 //
 //   examplegen <examples dir>        (CMake target `examples`)
@@ -581,6 +581,7 @@ int main(int argc, char** argv) {
     save(gated_drums(), projects, "GATED DRUMS");
     save(waveforms(), projects, "WAVEFORMS");
     save(grand_piano(), projects, "GRAND PIANO");
+    save(electric_piano_project(), projects, "ELECTRIC PIANO");
     fs::create_directories(root / "midi");
     std::string error;
     if (!io::write_smf(root / "midi" / "GB ADVENTURE.mid", gb, "GB ADVENTURE", &error)) {

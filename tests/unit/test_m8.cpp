@@ -128,6 +128,8 @@ TEST_CASE("Song length follows the order, repeats and tempos; stems solo each so
     CHECK(energy(r.stems[0].left, 5 * kRate, 12 * kRate) < 1e-6);
     CHECK(energy(r.stems[1].left, 0, 4 * kRate) < 1e-6);
     CHECK(energy(r.stems[1].left, 4 * kRate, 5 * kRate) > 0.01);
+    // The tail after the song holds only tails: the song does not start again (section A's note).
+    CHECK(energy(r.stems[0].left, 12 * kRate, r.stems[0].left.size()) < 1e-6);
 }
 
 // ---------------------------------------------------------------------------------------------

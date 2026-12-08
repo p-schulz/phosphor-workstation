@@ -3,14 +3,30 @@
 # (Manjaro, EndeavourOS, CachyOS, ...): installs the packages, allows real-time priority for the audio and
 # MIDI threads, configures, builds and runs the tests.
 #
-#   tools/setup-linux.sh [release|debug]     (default: release)
+#   tools/setup-linux.sh [release|debug] [--lv2-plugins]     (default: release)
+#
+# --lv2-plugins also installs a few light LV2 plugins from the distribution for testing plugin hosting
+# (M10): x42-plugins, Dragonfly Reverb, MDA, setBfree and LSP. Each is tried on its own; one that the
+# distribution does not have is skipped. LV2 hosting itself needs no package: lilv and the LV2 headers
+# are built from source (from deps/ in the USB-stick archive).
 #
 # Needs internet access for the packages (apt / pacman) and sudo. The pinned dependencies come from GitHub,
 # or from deps/ when the tree was unpacked from tools/pack-offline.sh (USB stick); then GitHub is not needed.
 set -eu
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-CONFIG=${1:-release}
+CONFIG=release
+LV2_PLUGINS=0
+for arg in "$@"; do
+    case $arg in
+    release | debug) CONFIG=$arg ;;
+    --lv2-plugins) LV2_PLUGINS=1 ;;
+    *)
+        echo "usage: tools/setup-linux.sh [release|debug] [--lv2-plugins]" >&2
+        exit 2
+        ;;
+    esac
+done
 cd "$ROOT"
 
 # Which package manager: from /etc/os-release, else from what is installed.
@@ -71,6 +87,25 @@ arch)
     ;;
 esac
 
+if [ "$LV2_PLUGINS" = 1 ]; then
+    echo "== LV2 test plugins ($FAMILY)"
+    case "$FAMILY" in
+    debian) PKGS="x42-plugins dragonfly-reverb-lv2 mda-lv2 setbfree lsp-plugins-lv2" ;;
+    arch) PKGS="x42-plugins dragonfly-reverb mda.lv2 setbfree lsp-plugins-lv2" ;;
+    esac
+    for p in $PKGS; do
+        case "$FAMILY" in
+        debian) sudo apt-get install -y "$p" >/dev/null 2>&1 && ok=1 || ok=0 ;;
+        arch) sudo pacman -S --needed --noconfirm "$p" >/dev/null 2>&1 && ok=1 || ok=0 ;;
+        esac
+        if [ "$ok" = 1 ]; then
+            echo "   $p"
+        else
+            echo "   $p: not available here, skipped"
+        fi
+    done
+fi
+
 echo "== Real-time limits (audio and MIDI threads; active after the next login)"
 case "$FAMILY" in
 debian)
@@ -114,6 +149,11 @@ if ctest --preset "linux-$CONFIG" -j "$JOBS"; then
     echo "== All tests passed."
 else
     echo "== SOME TESTS FAILED: please send the output above."
+fi
+if grep -q "PHOS_HAVE_LV2" "build/linux-$CONFIG/build.ninja" 2>/dev/null; then
+    echo "LV2 hosting: on. Scan plugins with: build/linux-$CONFIG/phosphor --scan-plugins"
+else
+    echo "LV2 hosting: OFF in this build (send the cmake output above)"
 fi
 echo "Start PHOSPHOR with: tools/run-linux.sh"
 echo "Device setup (audio fixes, start with the desktop): tools/setup-device.sh"

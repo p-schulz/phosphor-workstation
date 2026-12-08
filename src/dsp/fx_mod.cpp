@@ -1,4 +1,4 @@
-// Modulated-delay effects: CHORUS (Juno-style) and TAPE (wow, flutter, saturation, hiss).
+// Modulated effects: CHORUS (Juno-style), TAPE (wow, flutter, saturation, hiss) and TREMOLO.
 
 #include <algorithm>
 #include <cmath>
@@ -119,6 +119,26 @@ void TapeFx::process(float* l, float* r, std::size_t frames, const FxContext& ct
         const float m = mix_.value;
         l[i] = l[i] * (1.0f - m) + (lp_l_ + h) * m;
         r[i] = r[i] * (1.0f - m) + (lp_r_ + h) * m;
+    }
+}
+
+// TREMOLO: each side's gain is 1 - DEPTH * (1 - sin)/2, so it swings between 1 and 1 - DEPTH and never
+// boosts. The right side's LFO runs PHASE degrees behind; at 180 the two gains sum to 2 - DEPTH at
+// every instant, an auto-pan that keeps the total level. DEPTH and PHASE glide across the block.
+void TremoloFx::process(float* l, float* r, std::size_t frames, const FxContext& ctx) noexcept {
+    const auto& p = ctx.slot->p;
+    const double inc = static_cast<double>(std::clamp(p[0], 0.1f, 12.0f)) / sample_rate();
+    const float ddepth = depth_.begin(std::clamp(p[1], 0.0f, 1.0f), frames);
+    const float doffset = offset_.begin(std::clamp(p[2], 0.0f, 180.0f) / 360.0f, frames);
+    for (std::size_t i = 0; i < frames; ++i) {
+        phase_ += inc;
+        phase_ -= phase_ >= 1.0 ? 1.0 : 0.0;
+        depth_.value += ddepth;
+        offset_.value += doffset;
+        const float ph = static_cast<float>(phase_);
+        const float half = 0.5f * depth_.value;
+        l[i] *= 1.0f - half * (1.0f - std::sin(kTwoPi * ph));
+        r[i] *= 1.0f - half * (1.0f - std::sin(kTwoPi * (ph - offset_.value)));
     }
 }
 

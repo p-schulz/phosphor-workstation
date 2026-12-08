@@ -1,4 +1,4 @@
-// Effect units (PLAN.md §7.5): parameter table, CHORUS, TAPE, CRUSH, LOFI, PLATE, DELAY, DUCK, and
+// Effect units (PLAN.md §7.5): parameter table, CHORUS, TAPE, CRUSH, LOFI, PLATE, DELAY, DUCK, TREMOLO, and
 // that every unit runs allocation-free. GATE has its own file (test_gate_reverb.cpp).
 
 #include <catch2/catch_approx.hpp>
@@ -188,6 +188,44 @@ TEST_CASE("DUCK pulls the level down while the source track plays", "[vapor][fx]
     CHECK(rms(out.l, kRate / 4, kRate / 2 - 100) == Catch::Approx(rms(s, kRate / 4, kRate / 2 - 100)));
     CHECK(rms(out.l, kRate / 2 + 200, kRate / 2 + 2400) < 0.1 * rms(s, kRate / 2 + 200, kRate / 2 + 2400));
     CHECK(rms(out.l, kRate * 9 / 10, kRate) > 0.9 * rms(s, kRate * 9 / 10, kRate)); // recovered
+}
+
+TEST_CASE("TREMOLO: RATE cycles per second, never boosts; PHASE 0 tremolo, 180 auto-pan", "[vapor][fx][keys]") {
+    const Stereo dc{std::vector<float>(kRate, 1.0f), std::vector<float>(kRate, 1.0f)};
+    model::FxSlot slot = model::make_fx(model::FxType::Tremolo);
+    slot.p = {5.0f, 1.0f, 0.0f, 0.0f, 0.0f};
+    {
+        dsp::TremoloFx fx(kRate);
+        const Stereo out = run_fx(fx, slot, dc);
+        CHECK(out.l == out.r);
+        CHECK(*std::max_element(out.l.begin(), out.l.end()) <= 1.0f);
+        CHECK(*std::max_element(out.l.begin(), out.l.end()) > 0.999f);
+        CHECK(*std::min_element(out.l.begin(), out.l.end()) < 0.001f);
+        int cycles = 0;
+        for (std::size_t i = 1; i < out.l.size(); ++i) {
+            cycles += out.l[i - 1] < 0.5f && out.l[i] >= 0.5f;
+        }
+        CHECK(cycles == 5);
+    }
+    {
+        slot.p[2] = 180.0f;
+        dsp::TremoloFx fx(kRate);
+        const Stereo out = run_fx(fx, slot, dc);
+        float worst = 0.0f;
+        for (std::size_t i = 0; i < out.l.size(); ++i) {
+            worst = std::max(worst, std::fabs(out.l[i] + out.r[i] - 1.0f));
+        }
+        CHECK(worst < 1e-4f); // the level moves from side to side, the sum stays
+        CHECK(*std::min_element(out.r.begin(), out.r.end()) < 0.001f);
+    }
+    {
+        slot.p[1] = 0.0f;
+        dsp::TremoloFx fx(kRate);
+        const auto s = sine(440.0, kRate);
+        const Stereo out = run_fx(fx, slot, Stereo{s, s});
+        CHECK(out.l == s);
+        CHECK(out.r == s);
+    }
 }
 
 TEST_CASE("Every FX unit processes allocation-free and stays finite", "[vapor][fx][realtime]") {
