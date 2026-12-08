@@ -1,0 +1,133 @@
+\chapter{Modelled keys}\label{ch:keys}
+
+Two instrument kinds compute their sound from a physical model instead of playing samples.
+\fld{PIANO} is an acoustic grand, built from waveguide strings with commuted
+excitation~\cite{smithcommuted,bankpiano}. \fld{EPIANO} models electric pianos: a struck tine or
+reed in front of a pickup, or a two-operator FM voice. Both are edited on \pg{5}
+(Figure~\ref{fig:page-5-piano}). Level, pan, filter, velocity curve and \fld{VOICES} (the
+polyphony of the instrument, default 32) are on \pg{7}, as for every kind.
+
+\screen{page-5-piano}{\pg{5} for a \fld{PIANO} instrument: the GRAND of the example project GRAND
+PIANO.}
+
+\section{Playing a piano}
+
+\cmd{KIND PIANO} or \cmd{KIND EPIANO} turns the current instrument into a fresh one with the
+default settings. Alternatively, \cmd{LIBRARY} on \pg{2} lists the presets: \fld{GRAND},
+\fld{GRAND SOFT} and \fld{UPRIGHT} for the piano, and \fld{TINE}, \fld{TINE BARK}, \fld{REED} and
+\fld{FM KEYS} for the electric piano.
+
+\paragraph{Keys.} The piano plays A0--C8; notes outside are silent, and pitch bend does nothing
+(a string does not bend). Striking a key that still sounds strikes it again in the same voice,
+because a real piano has one set of strings per key: no voice is taken and nothing clicks.
+
+\paragraph{Pedal.} CC~64 from a MIDI keyboard is the sustain pedal (Chapter~\ref{ch:io}). In a
+song, the track's CC~64 lane is its pedal: \cmd{PR AUTO 64}, then draw values of 64 or more for
+down (Chapter~\ref{ch:seq}). The pedal lifts when playback stops.
+
+\paragraph{Listening.} The example project GRAND PIANO has one short section per feature:
+NOCTURNE (pedalling on a CC~64 lane), DYNAMICS (one chord from pp to ff), PEDAL (a dry chord, then
+the same chord under the pedal), REPEAT (repeated notes and a trill), UPRIGHT and CHORALE (GRAND
+SOFT).
+
+\section{The piano model}
+
+\paragraph{Strings.} A string is a delay line closed into a loop. A wave travels round the loop
+in $N$ samples and is attenuated by the factor $g$ on each round trip, so the loop sounds at
+$f_0 = \fs/N$ and dies away with
+\begin{equation}\label{eq:t60}
+  T_{60} = \frac{-3}{f_0 \log_{10} g},
+\end{equation}
+the time it takes to fall by $60\dB$. Each key has one string in the low bass, two in the tenor
+and three above. \fld{UNISON CT} detunes a key's strings by $c$ cents against each other, so they
+beat $\Delta f \approx f_0\,c/1731$ times per second. Because the strings move partly in phase
+and partly against each other, a note decays in two stages: a loud, fast first stage and a quiet,
+long second stage (the aftersound).
+
+\paragraph{Inharmonicity.} A real string is stiff, which raises its upper partials above the
+harmonic series~\cite{fletcher}:
+\begin{equation}\label{eq:stiff}
+  f_n = n\,f_0\sqrt{1 + B\,n^2}.
+\end{equation}
+Allpass filters in each loop delay the high frequencies just enough to follow
+(\ref{eq:stiff}). The coefficient $B$ comes from a table per key; \fld{INHARM X} scales it
+(0 is a perfectly harmonic string). Because the partials are stretched, a piano tuner tunes the
+octaves wide as well. With \fld{STRETCH} \fld{ON} each key is tuned to the second partial of the key
+an octave below it. With \fld{OFF} the keys follow equal temperament.
+
+\paragraph{Losses and dampers.} \fld{DECAY X} scales every $T_{60}$ (\ref{eq:t60}).
+\fld{BRIGHT \%} sets how much faster the high partials decay than the fundamental: higher is
+brighter. Releasing a key lets its damper fall, and within $20\ms$ the string decays with
+$T_{60}$ = \fld{DAMPER MS}. As on a real piano, keys from F6 (MIDI note 89) up have no dampers and
+ring on.
+
+\paragraph{Hammer and soundboard.} The felt hammer is simulated, not sampled. Its force grows
+faster than its compression $x$~\cite{stulov},
+\begin{equation}
+  F = K\,x^{p},\qquad p \approx 2.3\ldots3,
+\end{equation}
+so a faster strike compresses the felt further, makes it stiffer and the contact shorter, and the
+note brighter. \fld{HARDNESS \%} changes $K$ and $p$. The hammer's force is played into a
+generated soundboard (a few hundred modes, no recorded impulse response); \fld{BODY \%} mixes it in.
+The result is stored as tables of 16 key groups $\times$ 8 velocities; a note crossfades the two
+tables nearest its velocity. \fld{HARDNESS} and \fld{BODY} rebuild these tables in the background
+in about $0.3\,\mathrm{s}$; the previous sound plays until the new tables arrive. \fld{KEY NOISE \%}
+adds the low thump of key and hammer.
+
+\paragraph{Sympathetic resonance.} While the pedal is down, all dampers are lifted and every
+string answers what is played. \phos{} keeps one undamped loop per key, 88 in all, and feeds them
+the sum of the instrument's voices. Each loop's input is scaled by $1-g$. At its own frequency
+the loop's output $y$ then settles at
+\begin{equation}
+  y = g\,y + (1-g)\,x \quad\Rightarrow\quad y = x,
+\end{equation}
+so a string answers its own note fully and other notes much less. \fld{RESONANCE \%} sets the level
+of the loops. With the pedal up only the damperless keys above F6 resonate, and a key that is
+sounding in its own voice takes no input.
+
+\section{The electric piano model}
+
+\fld{MODEL} chooses the instrument:
+\begin{itemize}
+  \item \fld{TINE}: a struck tine with a magnetic pickup.
+  \item \fld{REED}: a struck steel reed with an electrostatic pickup.
+  \item \fld{FM}: a two-operator digital e-piano~\cite{chowning}.
+\end{itemize}
+
+\paragraph{TINE and REED.} A note is four resonating modes at the ratios of a clamped bar:
+1, 6.267, 17.55 and 34.39. The upper modes are inharmonic and make the bell-like ``ping'' of the
+attack. The hammer is a short force pulse, shorter for faster notes and a higher
+\fld{HARDNESS \%}, so faster notes reach the upper modes. \fld{BELL \%} sets the level of the upper
+modes, and \fld{DECAY X} scales all decay times.
+
+The pickup shapes the sound most. The magnetic flux falls off as $1/(1+u^2)$ with the tine's
+distance $u$ from the pole, and the output is the flux's rate of change. Two fields control it:
+\begin{itemize}
+  \item \fld{PICKUP \%} moves the tine off the pole axis. At 0 it is centred, which gives only even
+    harmonics, a hollow octave sound. Higher values let the fundamental lead.
+  \item \fld{DRIVE \%} sets how far the tine swings relative to the pickup. Past the curve's knee
+    the sound gets the ``bark'' of a hard-played tine piano.
+\end{itemize}
+\fld{REED} uses a nearly linear pickup with a soft, asymmetric clip.
+
+\paragraph{FM.} One sine modulates another. The modulator runs at \fld{FM RATIO} times the note
+frequency and modulates with depth \fld{FM INDEX}. The index grows with velocity and decays faster
+than the carrier, so the attack is brighter than the tail.
+
+\paragraph{Release.} On note-off every mode decays with $T_{60}$ = \fld{DAMPER MS}, and \fld{THUMP \%}
+adds the soft noise of the damper.
+
+\section{CPU}
+
+The piano voice is a set of delay lines and short filters per string. The resonance loops add one
+more set per instrument while it sounds. \cmd{phosphor --bench GRAND --pedal} keeps 32 voices
+sounding at the real-time pace and prints the CPU load of one core and the slowest buffer every
+$10\,\mathrm{s}$; \cmd{--voices} and \cmd{--buffer} vary the load. On a small machine (the
+Raspberry Pi CM4 of the uConsole), \fld{VOICES} on \pg{7} is the setting to lower if buffers run
+late.
+
+\section*{Summary}
+\fld{PIANO} plays waveguide strings tuned by (\ref{eq:stiff}), with one to three strings per key,
+beating and a two-stage decay, a simulated felt hammer and a generated soundboard. Dampers, the
+sustain pedal (CC~64, live or on a lane) and 88 sympathetic strings complete it. \fld{EPIANO}
+plays four bar modes through a magnetic or electrostatic pickup, or two FM operators.

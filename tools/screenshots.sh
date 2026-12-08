@@ -92,6 +92,10 @@ add "PD";                        shot page-d "PD"
 themed theme-cyan CYAN "P4"
 add "INST 7"
 add "P5";                        shot page-5 "P5"
+# GRAND PIANO: the PIANO page (modelled keys).
+load "GRAND PIANO"
+add "INST 1"
+add "P5";                        shot page-5-piano "P5"
 # Demo fixture: the sampler pages.
 load "demo"
 add "INST 1"
