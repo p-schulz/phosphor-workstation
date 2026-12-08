@@ -30,6 +30,7 @@ add_executable(phosphor_tests
     unit/test_synthesis.cpp
     unit/test_keys.cpp
     unit/test_piano.cpp
+    unit/test_piano_resonance.cpp
     unit/test_polyphony.cpp
     unit/test_ui.cpp
     unit/test_vapor.cpp

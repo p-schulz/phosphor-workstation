@@ -48,6 +48,9 @@ struct PianoKey {
     bool damper = true;  // keys 89 (F6) and up ring on, as on a real piano
     double period = 0.0; // samples per cycle of the key's fundamental
     double f1_hz = 0.0;  // the key's target fundamental (with stretch)
+    // The key's strings as the resonance stage hears them (M12 K6): one harmonic loop at f1_hz (no
+    // dispersion, so its partials sit near the other keys' harmonics), ringing like the key's slow loop.
+    dsp::piano::StringCoefs sympathetic{};
 };
 
 struct PianoTables {

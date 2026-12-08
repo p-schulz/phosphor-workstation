@@ -69,6 +69,7 @@ add_library(phosphor_core STATIC
     src/engine/drum_voice.cpp
     src/engine/epiano_voice.cpp
     src/engine/piano_tables.cpp
+    src/engine/piano_resonance.cpp
     src/engine/piano_voice.cpp
     src/engine/sampler_voice.cpp
     src/engine/snes_bus.cpp
@@ -83,6 +84,7 @@ add_library(phosphor_core STATIC
     src/seq/sequencer.cpp
     src/seq/timing.cpp
     src/engine/voice_pool.cpp
+    src/engine/voice_pool_resonance.cpp
     src/engine/voice_pool_steal.cpp
     src/io/import.cpp
     src/io/instrument_io.cpp

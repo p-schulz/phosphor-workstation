@@ -18,14 +18,23 @@ constexpr float kClickLengthMs = 20.0f;
 
 double VoicePool::note_hz(int note) noexcept { return 440.0 * std::pow(2.0, (note - 69) / 12.0); }
 
-VoicePool::VoicePool() : piano_memory_(static_cast<std::size_t>(kMaxVoices) * PianoVoice::kMemoryFrames, 0.0f) {
+VoicePool::VoicePool()
+    : piano_memory_(static_cast<std::size_t>(kMaxVoices) * PianoVoice::kMemoryFrames, 0.0f),
+      resonance_memory_(static_cast<std::size_t>(kResonanceStages) * PianoResonance::memory_frames(), 0.0f) {
     for (std::size_t i = 0; i < voices_.size(); ++i) {
         voices_[i].pv.attach(piano_memory_.data() + i * PianoVoice::kMemoryFrames);
     }
+    for (std::size_t i = 0; i < resonance_.size(); ++i) {
+        resonance_[i].attach(resonance_memory_.data() + i * PianoResonance::memory_frames());
+    }
+    slot_stage_.fill(-1);
 }
 
 void VoicePool::prepare(float sample_rate) noexcept {
     sample_rate_ = sample_rate;
+    for (PianoResonance& r : resonance_) {
+        r.prepare(sample_rate);
+    }
     set_envelope(5.0f, 60.0f);
     kill_all();
 }
@@ -370,6 +379,10 @@ void VoicePool::release_all() noexcept {
 }
 
 void VoicePool::kill_all() noexcept {
+    for (PianoResonance& r : resonance_) {
+        r.unbind();
+    }
+    slot_stage_.fill(-1);
     for (Voice& v : voices_) {
         v.stage = Stage::Off;
         v.sv.kill();
@@ -464,6 +477,7 @@ void VoicePool::render(std::span<float* const> lefts, std::span<float* const> ri
         }
         lfo_phase_ += kVibratoHz * static_cast<double>(n) / sample_rate_;
         lfo_phase_ -= std::floor(lfo_phase_);
+        begin_resonance(blocks);
         for (Voice& v : voices_) {
             if (v.stage == Stage::Off) {
                 continue;
@@ -514,7 +528,7 @@ void VoicePool::render(std::span<float* const> lefts, std::span<float* const> ri
                 alive = v.ep.active();
                 break;
             case Kind::Piano: // no pitch bend: a piano string does not bend
-                v.pv.render(left, right, n, b.params);
+                render_piano(v, left, right, n, b);
                 alive = v.pv.active();
                 break;
             case Kind::Test:
@@ -524,6 +538,7 @@ void VoicePool::render(std::span<float* const> lefts, std::span<float* const> ri
                 v.stage = Stage::Off;
             }
         }
+        end_resonance(lefts, rights, pos, n, blocks);
     }
 }
 

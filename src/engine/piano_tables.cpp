@@ -170,6 +170,10 @@ std::shared_ptr<const PianoTables> build_piano_tables(const model::PianoParams& 
             k.s[ii].gain = kGain[ii];
             fast_gain += kT60[ii] < 1.0 ? kGain[ii] : 0.0;
         }
+        k.sympathetic = piano::design_string(k.f1_hz, piano::Dispersion{}, t60 * kT60[1], hf_ratio,
+                                             0.001 * static_cast<double>(p.damper_ms), fs);
+        // Input scale 1 − loop gain at the fundamental: a sine there builds up to its own level.
+        k.sympathetic.gain = 1.0 - piano::loss_gain(k.sympathetic.loss.g, k.sympathetic.loss.a1, kTwoPi * k.f1_hz / fs);
         for (int i = 0; i < k.loops; ++i) { // the same loudness whatever the string count
             k.s[static_cast<std::size_t>(i)].gain /= fast_gain;
         }

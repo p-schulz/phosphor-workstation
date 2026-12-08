@@ -12,6 +12,7 @@
 #include "engine/epiano_voice.h"
 #include "engine/gb_voice.h"
 #include "engine/messages.h"
+#include "engine/piano_resonance.h"
 #include "engine/piano_voice.h"
 #include "engine/sampler_voice.h"
 #include "engine/snes_voice.h"
@@ -27,8 +28,10 @@ namespace phos::engine {
 class VoicePool {
 public:
     static constexpr int kMaxVoices = 64;
+    static constexpr int kResonanceStages = 4; // PIANO instruments with sympathetic strings at once (K6)
 
-    // Allocates the PIANO delay lines (kMaxVoices × PianoVoice::kMemoryFrames floats, 6 MB) once.
+    // Allocates the PIANO delay lines (kMaxVoices × PianoVoice::kMemoryFrames floats, 6 MB) and the
+    // resonance stages' strings (kResonanceStages × 0.5 MB) once.
     VoicePool();
     VoicePool(const VoicePool&) = delete;
     VoicePool& operator=(const VoicePool&) = delete;
@@ -119,6 +122,14 @@ public:
         }
         return false;
     }
+    // Resonance stages in use (tests).
+    int resonating() const noexcept {
+        int n = 0;
+        for (const PianoResonance& r : resonance_) {
+            n += r.slot() >= 0 ? 1 : 0;
+        }
+        return n;
+    }
     int limit() const noexcept { return limit_; }
     std::uint64_t steals() const noexcept { return steals_; }
 
@@ -189,6 +200,12 @@ private:
         const float lv = level(v);
         return clock_ - v.born < static_cast<std::uint64_t>(0.05f * sample_rate_) ? std::max(lv, v.velocity) : lv;
     }
+    // PIANO resonance (voice_pool_resonance.cpp), per render chunk: bind stages to the PIANO
+    // instruments that sound and clear their inputs; after the voices, run them into their buses.
+    void begin_resonance(std::span<const SamplerBlock> blocks) noexcept;
+    void end_resonance(std::span<float* const> lefts, std::span<float* const> rights, std::size_t pos, std::size_t n,
+                       std::span<const SamplerBlock> blocks) noexcept;
+    void render_piano(Voice& v, float* left, float* right, std::size_t n, const SamplerBlock& b) noexcept;
     void limit_kind(Kind kind, int max) noexcept;     // kill the oldest of `kind` until fewer than max
     // STRICT GB channel for a new note; `owner` is the voice still sounding on it (or null), which the
     // new note takes over.
@@ -198,6 +215,11 @@ private:
 
     std::array<Voice, kMaxVoices> voices_{};
     std::vector<float> piano_memory_; // PIANO delay lines, one block per voice
+    std::vector<float> resonance_memory_;
+    std::array<PianoResonance, kResonanceStages> resonance_{};
+    std::array<std::array<float, 64>, kResonanceStages> resonance_in_{};
+    std::array<std::array<std::uint64_t, 2>, kResonanceStages> resonance_sounding_{};
+    std::array<std::int8_t, kInstrumentSlots> slot_stage_{}; // resonance stage of each instrument, or -1
     int limit_ = 32;
     float sample_rate_ = 48000.0f;
     float attack_step_ = 0.0f;
