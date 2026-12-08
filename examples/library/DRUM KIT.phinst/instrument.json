@@ -187,6 +187,7 @@
     "loopStart": 0,
     "name": "DRUM KIT",
     "pan": 0.0,
+    "polyphony": 32,
     "resonance": 0.0,
     "rootNote": 60,
     "sample": null,
@@ -194,6 +195,6 @@
     "velToCutoff": 0.0,
     "volumeDb": 0.0
   },
-  "schemaVersion": 6,
+  "schemaVersion": 9,
   "type": "instrument"
 }

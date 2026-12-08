@@ -294,7 +294,7 @@ else()
 endif()
 
 # examplegen: writes the example instrument library and projects into examples/ (`examples` target).
-add_executable(examplegen tools/examplegen/examplegen.cpp)
+add_executable(examplegen tools/examplegen/examplegen.cpp tools/examplegen/grand_piano.cpp)
 target_link_libraries(examplegen PRIVATE phosphor_core)
 phos_set_warnings(examplegen)
 add_custom_target(examples

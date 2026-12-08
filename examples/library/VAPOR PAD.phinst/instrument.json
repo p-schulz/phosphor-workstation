@@ -25,6 +25,7 @@
     "loopStart": 0,
     "name": "VAPOR PAD",
     "pan": 0.0,
+    "polyphony": 32,
     "resonance": 0.15000000596046448,
     "rootNote": 60,
     "sample": null,
@@ -54,6 +55,6 @@
     "velToCutoff": 0.0,
     "volumeDb": -8.0
   },
-  "schemaVersion": 6,
+  "schemaVersion": 9,
   "type": "instrument"
 }

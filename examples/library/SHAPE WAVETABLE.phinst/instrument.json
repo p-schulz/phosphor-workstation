@@ -25,6 +25,7 @@
     "loopStart": 0,
     "name": "SHAPE WAVETABLE",
     "pan": 0.0,
+    "polyphony": 32,
     "resonance": 0.0,
     "rootNote": 60,
     "sample": null,
@@ -633,6 +634,6 @@
       ]
     }
   },
-  "schemaVersion": 6,
+  "schemaVersion": 9,
   "type": "instrument"
 }

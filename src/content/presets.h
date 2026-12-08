@@ -17,6 +17,8 @@ void chord(model::Pattern& p, int track, double beat, double beats, std::initial
 model::Instrument electric_piano();
 // Modelled EPIANO (M12): "TINE", "TINE BARK", "REED", "FM KEYS".
 model::Instrument epiano(const char* name);
+// Modelled PIANO (M12): "GRAND", "GRAND SOFT", "UPRIGHT".
+model::Instrument piano(const char* name);
 model::Instrument pad(const char* name);
 model::Instrument synth_bass(const char* name, float cutoff_hz, float env);
 model::Instrument bell(const char* name);

@@ -25,6 +25,7 @@
     "loopStart": 0,
     "name": "SHAPE SAW",
     "pan": 0.0,
+    "polyphony": 32,
     "resonance": 0.30000001192092896,
     "rootNote": 60,
     "sample": null,
@@ -54,6 +55,6 @@
     "velToCutoff": 0.0,
     "volumeDb": -2.4000000953674316
   },
-  "schemaVersion": 6,
+  "schemaVersion": 9,
   "type": "instrument"
 }

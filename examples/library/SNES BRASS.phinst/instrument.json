@@ -30,6 +30,7 @@
     "loopStart": 3200,
     "name": "SNES BRASS",
     "pan": 0.0,
+    "polyphony": 32,
     "resonance": 0.0,
     "rootNote": 69,
     "sample": "samples/01_SNES_BRASS.wav",
@@ -58,6 +59,6 @@
     "velToCutoff": 0.0,
     "volumeDb": 0.0
   },
-  "schemaVersion": 6,
+  "schemaVersion": 9,
   "type": "instrument"
 }
