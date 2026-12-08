@@ -47,8 +47,12 @@ public:
     // Releases voices playing `note` (on `bus` only, if >= 0). Live notes honour the sustain pedal,
     // sequencer note-offs do not.
     void note_off(int note, int bus = -1, bool honour_sustain = true) noexcept;
-    // Sustain pedal (CC64): while down, note-offs are deferred until the pedal goes up.
+    // Sustain pedal (CC64): while down, note-offs are deferred until the pedal goes up. The live
+    // pedal holds every voice; a sequencer pedal (a CC 64 lane) holds the voices of its track's bus,
+    // sequencer note-offs included.
     void set_sustain(bool down) noexcept;
+    void set_sustain_bus(int bus, bool down) noexcept;
+    bool pedal_down(int bus) const noexcept { return sustain_ || (bus >= 0 && (pedal_buses_ >> bus & 1u) != 0); }
     // Pitch multiplier for all sine voices (pitch bend), and mod-wheel vibrato depth 0..1
     // (5.5 Hz, up to +-50 cents).
     void set_pitch_ratio(double ratio) noexcept { pitch_ratio_ = ratio; }
@@ -202,6 +206,7 @@ private:
     std::uint64_t clock_ = 0; // frames rendered
     std::uint64_t steals_ = 0;
     bool sustain_ = false;
+    std::uint32_t pedal_buses_ = 0; // sequencer pedals, one bit per bus
     double pitch_ratio_ = 1.0;
     float vibrato_depth_ = 0.0f;
     double lfo_phase_ = 0.0;

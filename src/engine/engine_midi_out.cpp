@@ -97,6 +97,9 @@ void Engine::reset_automation() noexcept {
     auto_volume_.fill(1.0f);
     auto_expr_.fill(1.0f);
     auto_pan_.fill(std::numeric_limits<float>::quiet_NaN());
+    for (int t = 0; t < kTrackCount; ++t) {
+        voices_.set_sustain_bus(t, false); // sequencer pedals up
+    }
 }
 
 void Engine::automation(int track, std::uint8_t cc, std::uint8_t value) noexcept {
@@ -118,6 +121,9 @@ void Engine::automation(int track, std::uint8_t cc, std::uint8_t value) noexcept
         return;
     case model::kCcModWheel:
         voices_.set_vibrato(v);
+        return;
+    case model::kCcSustain:
+        voices_.set_sustain_bus(track, value >= 64);
         return;
     default:
         return;

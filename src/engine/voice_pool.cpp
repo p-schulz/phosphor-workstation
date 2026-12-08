@@ -318,7 +318,7 @@ void VoicePool::note_off(int note, int bus, bool honour_sustain) noexcept {
     for (Voice& v : voices_) {
         const bool held = v.stage == Stage::Attack || v.stage == Stage::Sustain;
         if (v.note == note && (bus < 0 || v.bus == bus) && (v.kind != Kind::Test || v.wave == TestWave::Sine) && held) {
-            if (sustain_ && honour_sustain) {
+            if ((sustain_ && honour_sustain) || (pedal_buses_ >> v.bus & 1u) != 0) {
                 v.sustained = true;
             } else {
                 release(v);
@@ -333,10 +333,31 @@ void VoicePool::set_sustain(bool down) noexcept {
         return;
     }
     for (Voice& v : voices_) {
-        if (v.sustained && (v.stage == Stage::Attack || v.stage == Stage::Sustain)) {
-            release(v);
+        if (v.sustained && (pedal_buses_ >> v.bus & 1u) == 0) {
+            if (v.stage == Stage::Attack || v.stage == Stage::Sustain) {
+                release(v);
+            }
+            v.sustained = false;
         }
-        v.sustained = false;
+    }
+}
+
+void VoicePool::set_sustain_bus(int bus, bool down) noexcept {
+    if (bus < 0 || bus >= 32) {
+        return;
+    }
+    const std::uint32_t bit = 1u << bus;
+    pedal_buses_ = down ? pedal_buses_ | bit : pedal_buses_ & ~bit;
+    if (down || sustain_) {
+        return;
+    }
+    for (Voice& v : voices_) {
+        if (v.sustained && v.bus == bus) {
+            if (v.stage == Stage::Attack || v.stage == Stage::Sustain) {
+                release(v);
+            }
+            v.sustained = false;
+        }
     }
 }
 
