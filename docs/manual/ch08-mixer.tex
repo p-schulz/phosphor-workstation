@@ -168,6 +168,18 @@ through PLATE, 100\,\% wet, computed with \phos's effect units. The gated reverb
 plate decays exponentially.}\label{fig:reverbs}
 \end{figure}
 
+\paragraph{TREMOLO} moves the level of each side with a sine at \fld{RATE} (0.1--12\Hz). With
+depth $D$ = \fld{DEPTH} and the LFO phase $\varphi$, the gains are
+\begin{equation}
+  g_L = 1 - \tfrac{D}{2}\bigl(1-\sin\varphi\bigr),\qquad
+  g_R = 1 - \tfrac{D}{2}\bigl(1-\sin(\varphi-\Delta)\bigr),
+\end{equation}
+where $\Delta$ = \fld{PHASE} (0--180$^\circ$). The gains swing between 1 and $1-D$, so the effect
+never makes a signal louder. At \fld{PHASE} 0 both sides move together: a plain tremolo. At 180 they
+move in opposition and $g_L+g_R = 2-D$ stays constant, so the sound pans from side to side at a
+steady level. This is the stereo vibrato of the 1970s suitcase electric pianos and belongs after an
+\fld{EPIANO} (Chapter~\ref{ch:keys}), but it works on any track.
+
 \section{The master limiter}
 
 The last stage keeps the output below a ceiling $C$ ($-1$\,dBFS) without adding latency: no
@@ -197,5 +209,5 @@ for $100\ms$. The gain falls at once and recovers with the $80\ms$ release.}\lab
 Tracks pass two inserts, a smoothed fader, constant-power pan and post-fader sends; returns, the SNES
 bus and the direct bus join the master, which runs two inserts, VAPOR, the master level and a
 zero-latency peak limiter (\ref{eq:limiter}). The effects range from modulated delays (CHORUS,
-TAPE) and degradation (CRUSH, LOFI) to a tempo-synced DELAY, side-chain DUCK, the Dattorro PLATE and
-two kinds of gated reverb.
+TAPE) and degradation (CRUSH, LOFI) to a tempo-synced DELAY, side-chain DUCK, the Dattorro PLATE,
+two kinds of gated reverb and a TREMOLO that doubles as an auto-pan.

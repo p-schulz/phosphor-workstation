@@ -10,8 +10,8 @@ namespace phos::model {
 
 // PLUGIN (M10) is an external plugin from the document's plugin table (FxSlot::plugin); it is not one
 // of the kFxTypes built-in types that +/- cycles through on Page M.
-enum class FxType : std::uint8_t { Off, Chorus, Tape, Crush, Lofi, Plate, Delay, Duck, Gate, Plugin };
-inline constexpr int kFxTypes = 9; // built-in types (Off .. Gate)
+enum class FxType : std::uint8_t { Off, Chorus, Tape, Crush, Lofi, Plate, Delay, Duck, Gate, Tremolo, Plugin };
+inline constexpr int kFxTypes = 10; // built-in types (Off .. Tremolo)
 inline constexpr int kFxParams = 5;
 
 const char* fx_name(FxType t); // "OFF", "CHORUS", ...

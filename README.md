@@ -151,7 +151,8 @@ physically modelled strings:
 - **Pedal:** while it is down, the other 87 strings answer what is played (sympathetic resonance).
 
 **EPIANO** models electric pianos: TINE (struck tine, magnetic pickup), REED (struck reed, electrostatic pickup) and
-FM (a 2-operator digital e-piano).
+FM (a 2-operator digital e-piano). For the classic stereo vibrato, put the new **TREMOLO** effect on the track's
+insert (Page M or `FX 1 TREMOLO`): RATE, DEPTH, and PHASE 0 for a tremolo or 180 for auto-pan.
 
 How to use them:
 - **Make one:** type `KIND PIANO` or `KIND EPIANO` for the current instrument. Or load a preset from the

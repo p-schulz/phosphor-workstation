@@ -563,7 +563,7 @@
       "volumeDb": 0.0
     }
   ],
-  "schemaVersion": 8,
+  "schemaVersion": 10,
   "song": {
     "countInBars": 1,
     "currentSection": 0,
@@ -808,7 +808,29 @@
         "pan": 0.0,
         "solo": false,
         "swing": false,
-        "volumeDb": 0.0
+        "volumeDb": 0.0,
+        "inserts": [
+          {
+            "type": "TREMOLO",
+            "p": [
+              4.5,
+              0.5,
+              180.0,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "type": "OFF",
+            "p": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ]
       },
       {
         "instrument": 1,
