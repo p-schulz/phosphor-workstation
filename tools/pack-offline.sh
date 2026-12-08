@@ -20,7 +20,8 @@ TREE=$STAGE/phosphor-workstation
 git -C "$ROOT" archive --prefix=phosphor-workstation/ HEAD | tar -x -C "$STAGE"
 
 mkdir "$TREE/deps"
-for name in nlohmann_json stb miniaudio r8brain signalsmith-linear signalsmith-stretch glfw libremidi catch2 vst3sdk; do
+for name in nlohmann_json stb miniaudio r8brain signalsmith-linear signalsmith-stretch glfw libremidi catch2 vst3sdk \
+    lv2 zix serd sord sratom lilv; do
     if [ ! -d "$DEPS/$name-src" ]; then
         echo "missing $DEPS/$name-src: configure a build first (cmake --preset mac-debug)" >&2
         exit 1
