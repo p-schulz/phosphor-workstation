@@ -237,6 +237,7 @@ if(PHOS_BUILD_APP)
         src/app/plugins_cli.cpp
         src/app/app_plugins.cpp
         src/app/tools.cpp
+        src/app/bench.cpp
     )
     target_link_libraries(phosphor PRIVATE phosphor_platform phosphor_plugins)
     phos_set_warnings(phosphor)

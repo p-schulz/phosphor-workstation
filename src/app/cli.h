@@ -39,6 +39,10 @@ struct CliOptions {
     bool scan_plugins = false; // --scan-plugins [--rescan]: scan the plugin folders, write plugins.json
     bool rescan = false;
     std::string probe_plugin; // --probe-plugin <name> [--seconds s]: play a note into one plugin
+    std::string bench;        // --bench <preset> [--voices n] [--buffer frames] [--pedal] [--rate hz] [--seconds s]
+    int voices = 32;
+    int buffer = 128;
+    bool pedal = false;
 };
 
 std::optional<CliOptions> parse_cli(int argc, char** argv, std::string* error);
@@ -55,5 +59,6 @@ int midi_loopback(const CliOptions& options);
 int scan_plugin_child(const CliOptions& options);
 int scan_plugins(const CliOptions& options);
 int probe_plugin(const CliOptions& options);
+int bench(const CliOptions& options);
 
 } // namespace phos::app

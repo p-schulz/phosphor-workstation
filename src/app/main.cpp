@@ -29,6 +29,9 @@ int main(int argc, char** argv) {
     if (options->scan_plugins) {
         return scan_plugins(*options);
     }
+    if (!options->bench.empty()) {
+        return bench(*options);
+    }
     if (!options->render_audio.empty()) {
         return render_audio(*options);
     }

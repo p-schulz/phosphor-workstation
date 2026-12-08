@@ -143,6 +143,7 @@ switch it off, delete `phosphor.desktop`. A start without any desktop (kiosk) co
 | MIDI timing | `build/linux-release/phosphor --latency-report --seconds 10` (with a MIDI keyboard connected) |
 | Load | Page S, the engine line (CPU, xruns) while an example plays |
 | DSP speed (no graphics) | `build/linux-release/phosphor --render-audio "examples/projects/GATED DRUMS.phosphor" --out /tmp/t.wav` (prints "×× real time"; the M2 Pro does 48×) |
+| Modelled keys (M12) | `build/linux-release/phosphor --bench GRAND --pedal --seconds 600 --buffer 512`, then the same with `--bench TINE` (and `--buffer 128` with a USB interface). Prints every 10 s: share of one core, slowest buffer against its budget, buffers over budget, SoC temperature and clock. Exit code 1 if any buffer was over budget. `--voices 16` / `24` to find the polyphony that holds; follow with `vcgencmd get_throttled` |
 | Temperature | `vcgencmd measure_temp` after a few minutes of playing; `vcgencmd get_throttled` (0x0 = never throttled) |
 | Screenshot | `SHOT` on the command line (saved in `~/.config/phosphor/snaps/`) |
 
