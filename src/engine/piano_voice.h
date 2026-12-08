@@ -91,6 +91,10 @@ private:
     // Lifetime
     float level_ = 1.0f;
     float hold_ = 0.99f; // per chunk
+    // Position in the current chunk and its peak: the grid runs from the note's start, not from each
+    // render call, so the sound does not depend on the block size (offline = live).
+    std::uint32_t chunk_pos_ = 0;
+    float chunk_peak_ = 0.0f;
     bool silent_ = false;
 };
 

@@ -13,9 +13,10 @@ namespace phos::engine {
 namespace {
 
 // Plays `d` from the start (transport PLAY) through a private engine for `total` frames.
-// Deterministic: no host clock, fixed 512-frame blocks, fresh engine and effect units.
+// Deterministic: no host clock, fixed blocks (512 frames unless asked), fresh engine and effect units.
 void run_engine(const model::Document& d, std::uint32_t rate, std::size_t total, std::vector<float>& l,
-                std::vector<float>& r, PluginFactory* plugins) {
+                std::vector<float>& r, PluginFactory* plugins, std::uint32_t block = 512) {
+    block = std::clamp<std::uint32_t>(block, 1, 2048);
     auto eng = std::make_unique<Engine>();
     eng->prepare(rate, 2);
     SnapshotBuilder builder;
@@ -28,9 +29,9 @@ void run_engine(const model::Document& d, std::uint32_t rate, std::size_t total,
     eng->send(EngineCommand::transport(TransportAction::Play)); // handled after the snapshot swap
     l.assign(total, 0.0f);
     r.assign(total, 0.0f);
-    std::vector<float> buf(2 * 512);
-    for (std::size_t pos = 0; pos < total; pos += 512) {
-        const auto n = static_cast<std::uint32_t>(std::min<std::size_t>(512, total - pos));
+    std::vector<float> buf(2 * static_cast<std::size_t>(block));
+    for (std::size_t pos = 0; pos < total; pos += block) {
+        const auto n = static_cast<std::uint32_t>(std::min<std::size_t>(block, total - pos));
         eng->render_offline(buf.data(), n, 2);
         for (std::uint32_t i = 0; i < n; ++i) {
             l[pos + i] = buf[2 * i];
@@ -129,7 +130,7 @@ Render render_song(const model::Document& doc, const SongRender& opt) {
     const auto total =
         static_cast<std::size_t>(song_frames(d.song, opt.sample_rate) + static_cast<std::uint64_t>(opt.tail_s * opt.sample_rate));
     Render out;
-    run_engine(d, opt.sample_rate, total, out.left, out.right, opt.plugins);
+    run_engine(d, opt.sample_rate, total, out.left, out.right, opt.plugins, opt.block_frames);
     if (!opt.stems) {
         return out;
     }
@@ -142,7 +143,7 @@ Render render_song(const model::Document& doc, const SongRender& opt) {
         }
         Stem stem;
         stem.track = t;
-        run_engine(solo, opt.sample_rate, total, stem.left, stem.right, opt.plugins);
+        run_engine(solo, opt.sample_rate, total, stem.left, stem.right, opt.plugins, opt.block_frames);
         out.stems.push_back(std::move(stem));
     }
     return out;

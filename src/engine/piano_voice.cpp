@@ -21,6 +21,8 @@ void PianoVoice::start(const model::SamplerParams& p, const model::PianoParams& 
     note_ = note;
     age_ = 0;
     level_ = 1.0f;
+    chunk_pos_ = 0;
+    chunk_peak_ = 0.0f;
     damped_ = false;
     has_damper_ = key.damper;
     exc_ = tables.excitation.get();
@@ -153,15 +155,15 @@ void PianoVoice::render(float* left, float* right, std::size_t frames, const mod
     chain_.chunk(p);
     std::size_t i = 0;
     while (i < frames) {
-        const std::size_t n = std::min(kChunk, frames - i);
-        if (damped_) {
+        const std::size_t n = std::min(kChunk - chunk_pos_, frames - i);
+        if (damped_ && chunk_pos_ == 0) {
             for (int k = 0; k < loop_count_; ++k) {
                 Loop& l = loops_[static_cast<std::size_t>(k)];
                 l.b0 += (l.b0_damp - l.b0) * damp_step_;
                 l.a1 += (l.a1_damp - l.a1) * damp_step_;
             }
         }
-        float peak = 0.0f;
+        float peak = chunk_peak_;
         for (std::size_t j = 0; j < n; ++j) {
             const double in = age_ < excite_until_ ? excitation(age_) : 0.0;
             ++age_;
@@ -182,7 +184,13 @@ void PianoVoice::render(float* left, float* right, std::size_t frames, const mod
         }
         // Peak hold falling with a 50 ms time constant: a bass string's pulse leaves silent gaps
         // between its passes, which must not end the note.
-        level_ = std::max(peak, level_ * hold_);
+        chunk_peak_ = peak;
+        chunk_pos_ += static_cast<std::uint32_t>(n);
+        if (chunk_pos_ == kChunk) {
+            level_ = std::max(peak, level_ * hold_);
+            chunk_pos_ = 0;
+            chunk_peak_ = 0.0f;
+        }
         i += n;
     }
     // Done when the damper has silenced it, or it has rung out (-90 dB) on its own.

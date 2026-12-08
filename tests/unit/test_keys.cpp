@@ -16,6 +16,7 @@
 #include "dsp/modal.h"
 #include "engine/engine.h"
 #include "engine/epiano_voice.h"
+#include "engine/offline.h"
 #include "io/project.h"
 #include "model/wavetable.h"
 
@@ -305,4 +306,37 @@ TEST_CASE("EPIANO runs allocation-free with pedal, bends and snapshot swaps", "[
     CHECK(rt::violations() == before);
     CHECK(std::all_of(out.begin(), out.end(), [](float x) { return std::isfinite(x); }));
     rt::set_abort_on_violation(true);
+}
+
+TEST_CASE("keys fixture: the render does not depend on the block size (offline equals live)", "[keys][render][ac]") {
+    // PLAN.md M12 AC. Live playback and RENDER run the same Engine::process; live differs only in
+    // the device's block size (the host clock times MIDI input, not the sequencer). TINE through
+    // TREMOLO, REED, FM and a PIANO with tables and resonance at 64-1024 frames and an odd 333.
+    std::string error;
+    const auto doc = io::load_project(std::filesystem::path(PHOS_FIXTURE_DIR) / "keys.phosphor", 48000, &error);
+    INFO(error);
+    REQUIRE(doc);
+    engine::SongRender opt;
+    opt.tail_s = 1.0;
+    const engine::Render ref = engine::render_song(*doc, opt);
+    double peak = 0.0;
+    for (const float x : ref.left) {
+        peak = std::max(peak, static_cast<double>(std::fabs(x)));
+    }
+    CHECK(peak > 0.1);
+    for (const std::uint32_t block : {64u, 128u, 333u, 1024u}) {
+        CAPTURE(block);
+        opt.block_frames = block;
+        const engine::Render r = engine::render_song(*doc, opt);
+        REQUIRE(r.left.size() == ref.left.size());
+        double diff = 0.0;
+        for (std::size_t i = 0; i < r.left.size(); ++i) {
+            const double dl = r.left[i] - ref.left[i];
+            const double dr = r.right[i] - ref.right[i];
+            diff += dl * dl + dr * dr;
+        }
+        const double diff_db = 10.0 * std::log10(diff / (2.0 * static_cast<double>(r.left.size())) + 1e-30);
+        CAPTURE(diff_db);
+        CHECK(diff_db < -90.0); // the golden-audio tolerance (PLAN.md §10)
+    }
 }
