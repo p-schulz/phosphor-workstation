@@ -175,7 +175,8 @@ How to use them:
 - **Repeated notes:** striking a key that still sounds strikes it again in the same voice, as on a real piano. It uses
   no extra voice and makes no click.
 - **Listen:** the example project **GRAND PIANO** plays one short piece per feature: pedalling, pp to ff, pedal and
-  resonance, repeated notes, the UPRIGHT, and GRAND SOFT.
+  resonance, repeated notes, the UPRIGHT, and GRAND SOFT. **ELECTRIC PIANO** plays one per e-piano preset: TINE through
+  the auto-pan, TINE BARK from clean to growling, REED through a tremolo, and FM KEYS through CHORUS.
 - **Check the CPU:** `phosphor --bench GRAND --pedal` measures CPU load on your machine
   ([docs/linux.md](docs/linux.md) §6). On the Raspberry Pi / uConsole use `--buffer 512` for the headphone jack.
 

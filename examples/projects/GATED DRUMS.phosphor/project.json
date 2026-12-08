@@ -738,7 +738,7 @@
     }
   ],
   "plugins": [],
-  "schemaVersion": 9,
+  "schemaVersion": 10,
   "song": {
     "countInBars": 1,
     "currentSection": 0,

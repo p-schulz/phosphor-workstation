@@ -55,6 +55,6 @@
     "velToCutoff": 0.0,
     "volumeDb": -3.0
   },
-  "schemaVersion": 9,
+  "schemaVersion": 10,
   "type": "instrument"
 }

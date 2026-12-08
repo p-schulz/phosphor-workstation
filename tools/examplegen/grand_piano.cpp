@@ -23,9 +23,6 @@ using phos::content::presets::note;
 
 namespace examplegen {
 
-namespace {
-
-// The pedal on `track`: down (127) or up (0) from `beat` on.
 void pedal(Pattern& p, int track, double beat, bool down) {
     AutomationLane& lane = p.lane_for(track, kCcSustain);
     const auto step = static_cast<std::size_t>(beat * 4.0 + 0.5);
@@ -34,13 +31,14 @@ void pedal(Pattern& p, int track, double beat, bool down) {
     }
 }
 
-// Legato pedalling: up on each bar's downbeat, down again a sixteenth later.
 void pedal_bars(Pattern& p, int track, int count) {
     for (int bar = 0; bar < count; ++bar) {
         pedal(p, track, bar * 4.0, false);
         pedal(p, track, bar * 4.0 + 0.25, true);
     }
 }
+
+namespace {
 
 // Eight eighths of a broken chord.
 void arpeggio(Pattern& p, int track, double beat, const std::array<int, 8>& notes, int vel) {
