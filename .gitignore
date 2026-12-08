@@ -6,6 +6,7 @@
 # Editor / OS
 /.vscode/
 .DS_Store
+.*
 *.user
 # Local scratch renders
 /snaps/
