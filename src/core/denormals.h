@@ -21,7 +21,7 @@ public:
     ScopedFlushDenormals() noexcept {
 #if defined(PHOS_FTZ_X86)
         old_ = _mm_getcsr();
-        _mm_setcsr(old_ | 0x8040u);
+        _mm_setcsr(static_cast<unsigned>(old_) | 0x8040u);
 #elif defined(PHOS_FTZ_ARM64)
         std::uint64_t v;
         __asm__ __volatile__("mrs %0, fpcr" : "=r"(v));
