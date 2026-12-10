@@ -171,6 +171,9 @@ bool migrate_project(std::string& text, std::string* error) {
     if (v == 9) { // 9 -> 10: effect type TREMOLO (M12 K1); v9 files cannot contain it, nothing to change
         v = 10;
     }
+    if (v == 10) { // 10 -> 11: effect type WIDE; v10 files cannot contain it, nothing to change
+        v = 11;
+    }
     j["schemaVersion"] = v;
     text = j.dump(2) + "\n";
     return true;

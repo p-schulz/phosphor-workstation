@@ -46,6 +46,7 @@ add_library(phosphor_core STATIC
     src/dsp/analysis.cpp
     src/dsp/fx_basic.cpp
     src/dsp/fx_mod.cpp
+    src/dsp/fx_stereo.cpp
     src/dsp/plate.cpp
     src/dsp/gate_reverb.cpp
     src/dsp/limiter.cpp

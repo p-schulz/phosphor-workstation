@@ -83,10 +83,17 @@ constexpr std::array<std::array<P, kFxParams>, kFxTypes> kParams = {{
         kNone,
         kNone,
     }},
+    {{
+        {"WIDTH", 0, 2, 1.5f, 0.05f},
+        {"MONO", 0, 500, 120, 10, "%.0f"},
+        {"SPACE", 0, 1, 0.3f, 0.05f},
+        {"TIME", 1, 30, 15, 1, "%.0f"},
+        kNone,
+    }},
 }};
 
-constexpr const char* kNames[] = {"OFF",   "CHORUS", "TAPE", "CRUSH", "LOFI",
-                                  "PLATE", "DELAY",  "DUCK", "GATE",  "TREMOLO"};
+constexpr const char* kNames[] = {"OFF",   "CHORUS", "TAPE", "CRUSH",   "LOFI", "PLATE",
+                                  "DELAY", "DUCK",   "GATE", "TREMOLO", "WIDE"};
 
 } // namespace
 

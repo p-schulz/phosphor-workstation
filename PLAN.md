@@ -276,7 +276,7 @@ CLI (headless, no window, no audio device):
   - SLICE: slices retrigger on the grid; follows tempo without stretch artifacts.
 - Launch quantize: immediate / beat / bar. Per-slot gain, LP filter, reverse, SCREW (0.5–1.0 continuous speed).
 - LOOP track type in Page R triggers slots from the sequencer.
-- FX: CHORUS (Juno-style mode I/II), TAPE (wow + flutter via modulated short delay, saturation, hiss), CRUSH (1–16 bit, rate reduce), LOFI (LP + resonance), PLATE (Dattorro), DELAY (tempo-synced, ping-pong, LP in feedback), DUCK (sidechain from a track), GATE (1980s gated reverb: GATED room + keyed gate, NONLIN, REVERSE; added after M8), TREMOLO (RATE, DEPTH, PHASE 0–180°: tremolo to auto-pan; M12).
+- FX: CHORUS (Juno-style mode I/II), TAPE (wow + flutter via modulated short delay, saturation, hiss), CRUSH (1–16 bit, rate reduce), LOFI (LP + resonance), PLATE (Dattorro), DELAY (tempo-synced, ping-pong, LP in feedback), DUCK (sidechain from a track), GATE (1980s gated reverb: GATED room + keyed gate, NONLIN, REVERSE; added after M8), TREMOLO (RATE, DEPTH, PHASE 0–180°: tremolo to auto-pan; M12), WIDE (mid/side widener: WIDTH 0–2, MONO high-pass on the side 0–500 Hz, SPACE + TIME add the delayed mid to the side so mono sources widen; L + R stays unchanged; added 2026-12-10).
 - VAPOR macro 0–100 on master: loop slowdown, LP cutoff, plate mix and decay, wow depth, hiss. One knob.
 - Templates via `NEW <template>`: MALLSOFT (~70 BPM, slowed, huge plate), FUTURE FUNK (~118 BPM, sliced, ducking), CHIP-VAPOR (GB lead, SNES pads, VARISPEED loop).
 - RESAMPLE: render a pattern or selection into a new sample via the offline engine path. Chop, resample, repeat.
@@ -305,7 +305,7 @@ CLI (headless, no window, no audio device):
 
 ### 7.8 Mixer (Page M)
 
-16 tracks (8 per screen), volume, pan, mute/solo, 2 inserts, sends A/B, peak meters, master chain. All FX parameters smoothed.
+16 tracks (8 per screen), volume, pan, mute/solo, 2 inserts, sends A/B, peak meters, master chain. All FX parameters smoothed. Stereo width per track or on the master: the WIDE effect in an insert (§7.5).
 
 ### 7.9 Project, persistence, export
 

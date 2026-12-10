@@ -57,6 +57,23 @@ private:
     Ramp offset_; // PHASE in cycles
 };
 
+// WIDE: mid/side stereo widener. Only the side changes (WIDTH gain, SPACE adds the mid delayed by TIME
+// ms, MONO high-passes it), so L + R, the mono sum, is the input's at every setting.
+class WideFx final : public FxUnit {
+public:
+    explicit WideFx(float rate);
+    void process(float* l, float* r, std::size_t frames, const FxContext& ctx) noexcept override;
+    void reset() noexcept override;
+
+private:
+    DelayLine line_;
+    Svf bass_; // side high-pass at MONO Hz
+    Ramp width_;
+    Ramp space_;
+    Ramp delay_; // TIME in frames
+    Ramp mono_;  // 0 = MONO off, 1 = on; fades the high-pass in and out
+};
+
 class CrushFx final : public FxUnit {
 public:
     explicit CrushFx(float rate) : FxUnit(model::FxType::Crush, rate) {}

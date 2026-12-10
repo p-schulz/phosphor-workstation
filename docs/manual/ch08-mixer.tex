@@ -180,6 +180,24 @@ move in opposition and $g_L+g_R = 2-D$ stays constant, so the sound pans from si
 steady level. This is the stereo vibrato of the 1970s suitcase electric pianos and belongs after an
 \fld{EPIANO} (Chapter~\ref{ch:keys}), but it works on any track.
 
+\section{Stereo width}
+
+\paragraph{WIDE} works on mid $M = \tfrac12(L+R)$ and side $S = \tfrac12(L-R)$ and changes only the
+side:
+\begin{equation}\label{eq:wide}
+  S' = \mathrm{HP}_{f_m}\!\bigl(w\,S + a\,M[n-d]\bigr),\qquad L' = M + S',\quad R' = M - S',
+\end{equation}
+with $w$ = \fld{WIDTH} (0--2), $a$ = \fld{SPACE} (0--1), $d$ = \fld{TIME} (1--30\ms) and
+$\mathrm{HP}_{f_m}$ a 12\,dB/oct Butterworth high-pass at \fld{MONO} (0--500\Hz; 0 is off).
+\fld{WIDTH} 0 folds the track to mono, 1 leaves it as it is, 2 doubles the side. A centred source
+has no side to scale: \fld{SPACE} gives it one from its own mid, delayed, as the Haas trick does,
+but because the delayed copy goes in with opposite signs on the two sides, it cancels in the mono
+sum. Since $M$ never changes, $L'+R' = L+R$ at every setting, so a widened track sounds the same
+on a mono speaker. \fld{MONO} keeps the bass in the centre, where it belongs on a club system or a
+cut to vinyl. On white noise \fld{SPACE} $a$ gives the sides a correlation of
+$(1-a^2)/(1+a^2)$; the defaults (\fld{WIDTH} 1.5, \fld{MONO} $120\Hz$, \fld{SPACE} 0.3,
+\fld{TIME} $15\ms$) widen a mono synth or e-piano clearly without hollowing it out.
+
 \section{The master limiter}
 
 The last stage keeps the output below a ceiling $C$ ($-1$\,dBFS) without adding latency: no
@@ -210,4 +228,5 @@ Tracks pass two inserts, a smoothed fader, constant-power pan and post-fader sen
 bus and the direct bus join the master, which runs two inserts, VAPOR, the master level and a
 zero-latency peak limiter (\ref{eq:limiter}). The effects range from modulated delays (CHORUS,
 TAPE) and degradation (CRUSH, LOFI) to a tempo-synced DELAY, side-chain DUCK, the Dattorro PLATE,
-two kinds of gated reverb and a TREMOLO that doubles as an auto-pan.
+two kinds of gated reverb, a TREMOLO that doubles as an auto-pan and a mono-safe stereo widener
+(WIDE).

@@ -262,7 +262,7 @@ Eight loop slots that follow the tempo (VARISPEED, STRETCH or SLICE) with launch
 
 ### Page M — Mixer
 
-Sixteen tracks with meters, faders, pan, mute / solo, two inserts and two sends each; master inserts and the returns; the panel edits the focused effect.
+Sixteen tracks with meters, faders, pan, mute / solo, two inserts and two sends each; master inserts and the returns; the panel edits the focused effect. For a wider stereo image put **WIDE** on an insert (`FX 1 WIDE`): WIDTH scales the side, MONO keeps the bass centred, SPACE widens mono sources; the mono sum stays unchanged.
 
 | GREEN | COLOR |
 |---|---|
