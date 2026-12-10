@@ -76,9 +76,24 @@ constexpr std::array<std::array<P, kFxParams>, kFxTypes> kParams = {{
         {"TONE", 1000, 20000, 9000, 250, "%.0f"},
         {"MIX", 0, 1, 0.4f, 0.05f},
     }},
+    {{
+        {"RATE", 0.1f, 12, 4.5f, 0.1f, "%.1f"},
+        {"DEPTH", 0, 1, 0.5f, 0.05f},
+        {"PHASE", 0, 180, 180, 15, "%.0f"},
+        kNone,
+        kNone,
+    }},
+    {{
+        {"WIDTH", 0, 2, 1.5f, 0.05f},
+        {"MONO", 0, 500, 120, 10, "%.0f"},
+        {"SPACE", 0, 1, 0.3f, 0.05f},
+        {"TIME", 1, 30, 15, 1, "%.0f"},
+        kNone,
+    }},
 }};
 
-constexpr const char* kNames[] = {"OFF", "CHORUS", "TAPE", "CRUSH", "LOFI", "PLATE", "DELAY", "DUCK", "GATE"};
+constexpr const char* kNames[] = {"OFF",   "CHORUS", "TAPE", "CRUSH",   "LOFI", "PLATE",
+                                  "DELAY", "DUCK",   "GATE", "TREMOLO", "WIDE"};
 
 } // namespace
 

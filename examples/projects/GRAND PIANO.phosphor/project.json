@@ -1,0 +1,3696 @@
+{
+  "app": "PHOSPHOR",
+  "currentInstrument": 0,
+  "instruments": [
+    {
+      "amp": {
+        "attackMs": 0.5,
+        "decayMs": 10.0,
+        "releaseMs": 3000.0,
+        "sustain": 1.0
+      },
+      "cutoffHz": 8000.0,
+      "envAmount": 0.0,
+      "filter": "OFF",
+      "filterEnv": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 0.0
+      },
+      "fineCents": 0.0,
+      "interp": "HERMITE",
+      "keyTrack": 0.0,
+      "kind": "PIANO",
+      "loop": "OFF",
+      "loopEnd": 0,
+      "loopStart": 0,
+      "name": "GRAND",
+      "pan": 0.0,
+      "piano": {
+        "body": 0.6000000238418579,
+        "bright": 0.5,
+        "damperMs": 250.0,
+        "decay": 1.0,
+        "hardness": 0.5,
+        "inharm": 1.0,
+        "keyNoise": 0.20000000298023224,
+        "resonance": 0.30000001192092896,
+        "stretch": true,
+        "unisonCents": 0.800000011920929
+      },
+      "polyphony": 32,
+      "resonance": 0.0,
+      "rootNote": 60,
+      "sample": null,
+      "velToAmp": 0.0,
+      "velToCutoff": 0.0,
+      "volumeDb": -2.0
+    },
+    {
+      "amp": {
+        "attackMs": 0.5,
+        "decayMs": 10.0,
+        "releaseMs": 3000.0,
+        "sustain": 1.0
+      },
+      "cutoffHz": 8000.0,
+      "envAmount": 0.0,
+      "filter": "OFF",
+      "filterEnv": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 0.0
+      },
+      "fineCents": 0.0,
+      "interp": "HERMITE",
+      "keyTrack": 0.0,
+      "kind": "PIANO",
+      "loop": "OFF",
+      "loopEnd": 0,
+      "loopStart": 0,
+      "name": "SOFT",
+      "pan": 0.0,
+      "piano": {
+        "body": 0.6000000238418579,
+        "bright": 0.30000001192092896,
+        "damperMs": 400.0,
+        "decay": 1.0,
+        "hardness": 0.25,
+        "inharm": 1.0,
+        "keyNoise": 0.10000000149011612,
+        "resonance": 0.44999998807907104,
+        "stretch": true,
+        "unisonCents": 0.800000011920929
+      },
+      "polyphony": 32,
+      "resonance": 0.0,
+      "rootNote": 60,
+      "sample": null,
+      "velToAmp": 0.0,
+      "velToCutoff": 0.0,
+      "volumeDb": -2.0
+    },
+    {
+      "amp": {
+        "attackMs": 0.5,
+        "decayMs": 10.0,
+        "releaseMs": 3000.0,
+        "sustain": 1.0
+      },
+      "cutoffHz": 8000.0,
+      "envAmount": 0.0,
+      "filter": "OFF",
+      "filterEnv": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 0.0
+      },
+      "fineCents": 0.0,
+      "interp": "HERMITE",
+      "keyTrack": 0.0,
+      "kind": "PIANO",
+      "loop": "OFF",
+      "loopEnd": 0,
+      "loopStart": 0,
+      "name": "UPRIGHT",
+      "pan": 0.0,
+      "piano": {
+        "body": 0.8500000238418579,
+        "bright": 0.6000000238418579,
+        "damperMs": 160.0,
+        "decay": 0.550000011920929,
+        "hardness": 0.6499999761581421,
+        "inharm": 1.5,
+        "keyNoise": 0.3499999940395355,
+        "resonance": 0.20000000298023224,
+        "stretch": true,
+        "unisonCents": 2.5
+      },
+      "polyphony": 32,
+      "resonance": 0.0,
+      "rootNote": 60,
+      "sample": null,
+      "velToAmp": 0.0,
+      "velToCutoff": 0.0,
+      "volumeDb": -2.0
+    },
+    {
+      "amp": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 1.0
+      },
+      "cutoffHz": 8000.0,
+      "envAmount": 0.0,
+      "filter": "OFF",
+      "filterEnv": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 0.0
+      },
+      "fineCents": 0.0,
+      "interp": "HERMITE",
+      "keyTrack": 0.0,
+      "kind": "SAMPLER",
+      "loop": "OFF",
+      "loopEnd": 0,
+      "loopStart": 0,
+      "name": "EMPTY",
+      "pan": 0.0,
+      "polyphony": 32,
+      "resonance": 0.0,
+      "rootNote": 60,
+      "sample": null,
+      "velToAmp": 1.0,
+      "velToCutoff": 0.0,
+      "volumeDb": 0.0
+    },
+    {
+      "amp": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 1.0
+      },
+      "cutoffHz": 8000.0,
+      "envAmount": 0.0,
+      "filter": "OFF",
+      "filterEnv": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 0.0
+      },
+      "fineCents": 0.0,
+      "interp": "HERMITE",
+      "keyTrack": 0.0,
+      "kind": "SAMPLER",
+      "loop": "OFF",
+      "loopEnd": 0,
+      "loopStart": 0,
+      "name": "EMPTY",
+      "pan": 0.0,
+      "polyphony": 32,
+      "resonance": 0.0,
+      "rootNote": 60,
+      "sample": null,
+      "velToAmp": 1.0,
+      "velToCutoff": 0.0,
+      "volumeDb": 0.0
+    },
+    {
+      "amp": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 1.0
+      },
+      "cutoffHz": 8000.0,
+      "envAmount": 0.0,
+      "filter": "OFF",
+      "filterEnv": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 0.0
+      },
+      "fineCents": 0.0,
+      "interp": "HERMITE",
+      "keyTrack": 0.0,
+      "kind": "SAMPLER",
+      "loop": "OFF",
+      "loopEnd": 0,
+      "loopStart": 0,
+      "name": "EMPTY",
+      "pan": 0.0,
+      "polyphony": 32,
+      "resonance": 0.0,
+      "rootNote": 60,
+      "sample": null,
+      "velToAmp": 1.0,
+      "velToCutoff": 0.0,
+      "volumeDb": 0.0
+    },
+    {
+      "amp": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 1.0
+      },
+      "cutoffHz": 8000.0,
+      "envAmount": 0.0,
+      "filter": "OFF",
+      "filterEnv": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 0.0
+      },
+      "fineCents": 0.0,
+      "interp": "HERMITE",
+      "keyTrack": 0.0,
+      "kind": "SAMPLER",
+      "loop": "OFF",
+      "loopEnd": 0,
+      "loopStart": 0,
+      "name": "EMPTY",
+      "pan": 0.0,
+      "polyphony": 32,
+      "resonance": 0.0,
+      "rootNote": 60,
+      "sample": null,
+      "velToAmp": 1.0,
+      "velToCutoff": 0.0,
+      "volumeDb": 0.0
+    },
+    {
+      "amp": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 1.0
+      },
+      "cutoffHz": 8000.0,
+      "envAmount": 0.0,
+      "filter": "OFF",
+      "filterEnv": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 0.0
+      },
+      "fineCents": 0.0,
+      "interp": "HERMITE",
+      "keyTrack": 0.0,
+      "kind": "SAMPLER",
+      "loop": "OFF",
+      "loopEnd": 0,
+      "loopStart": 0,
+      "name": "EMPTY",
+      "pan": 0.0,
+      "polyphony": 32,
+      "resonance": 0.0,
+      "rootNote": 60,
+      "sample": null,
+      "velToAmp": 1.0,
+      "velToCutoff": 0.0,
+      "volumeDb": 0.0
+    },
+    {
+      "amp": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 1.0
+      },
+      "cutoffHz": 8000.0,
+      "envAmount": 0.0,
+      "filter": "OFF",
+      "filterEnv": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 0.0
+      },
+      "fineCents": 0.0,
+      "interp": "HERMITE",
+      "keyTrack": 0.0,
+      "kind": "SAMPLER",
+      "loop": "OFF",
+      "loopEnd": 0,
+      "loopStart": 0,
+      "name": "EMPTY",
+      "pan": 0.0,
+      "polyphony": 32,
+      "resonance": 0.0,
+      "rootNote": 60,
+      "sample": null,
+      "velToAmp": 1.0,
+      "velToCutoff": 0.0,
+      "volumeDb": 0.0
+    },
+    {
+      "amp": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 1.0
+      },
+      "cutoffHz": 8000.0,
+      "envAmount": 0.0,
+      "filter": "OFF",
+      "filterEnv": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 0.0
+      },
+      "fineCents": 0.0,
+      "interp": "HERMITE",
+      "keyTrack": 0.0,
+      "kind": "SAMPLER",
+      "loop": "OFF",
+      "loopEnd": 0,
+      "loopStart": 0,
+      "name": "EMPTY",
+      "pan": 0.0,
+      "polyphony": 32,
+      "resonance": 0.0,
+      "rootNote": 60,
+      "sample": null,
+      "velToAmp": 1.0,
+      "velToCutoff": 0.0,
+      "volumeDb": 0.0
+    },
+    {
+      "amp": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 1.0
+      },
+      "cutoffHz": 8000.0,
+      "envAmount": 0.0,
+      "filter": "OFF",
+      "filterEnv": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 0.0
+      },
+      "fineCents": 0.0,
+      "interp": "HERMITE",
+      "keyTrack": 0.0,
+      "kind": "SAMPLER",
+      "loop": "OFF",
+      "loopEnd": 0,
+      "loopStart": 0,
+      "name": "EMPTY",
+      "pan": 0.0,
+      "polyphony": 32,
+      "resonance": 0.0,
+      "rootNote": 60,
+      "sample": null,
+      "velToAmp": 1.0,
+      "velToCutoff": 0.0,
+      "volumeDb": 0.0
+    },
+    {
+      "amp": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 1.0
+      },
+      "cutoffHz": 8000.0,
+      "envAmount": 0.0,
+      "filter": "OFF",
+      "filterEnv": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 0.0
+      },
+      "fineCents": 0.0,
+      "interp": "HERMITE",
+      "keyTrack": 0.0,
+      "kind": "SAMPLER",
+      "loop": "OFF",
+      "loopEnd": 0,
+      "loopStart": 0,
+      "name": "EMPTY",
+      "pan": 0.0,
+      "polyphony": 32,
+      "resonance": 0.0,
+      "rootNote": 60,
+      "sample": null,
+      "velToAmp": 1.0,
+      "velToCutoff": 0.0,
+      "volumeDb": 0.0
+    },
+    {
+      "amp": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 1.0
+      },
+      "cutoffHz": 8000.0,
+      "envAmount": 0.0,
+      "filter": "OFF",
+      "filterEnv": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 0.0
+      },
+      "fineCents": 0.0,
+      "interp": "HERMITE",
+      "keyTrack": 0.0,
+      "kind": "SAMPLER",
+      "loop": "OFF",
+      "loopEnd": 0,
+      "loopStart": 0,
+      "name": "EMPTY",
+      "pan": 0.0,
+      "polyphony": 32,
+      "resonance": 0.0,
+      "rootNote": 60,
+      "sample": null,
+      "velToAmp": 1.0,
+      "velToCutoff": 0.0,
+      "volumeDb": 0.0
+    },
+    {
+      "amp": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 1.0
+      },
+      "cutoffHz": 8000.0,
+      "envAmount": 0.0,
+      "filter": "OFF",
+      "filterEnv": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 0.0
+      },
+      "fineCents": 0.0,
+      "interp": "HERMITE",
+      "keyTrack": 0.0,
+      "kind": "SAMPLER",
+      "loop": "OFF",
+      "loopEnd": 0,
+      "loopStart": 0,
+      "name": "EMPTY",
+      "pan": 0.0,
+      "polyphony": 32,
+      "resonance": 0.0,
+      "rootNote": 60,
+      "sample": null,
+      "velToAmp": 1.0,
+      "velToCutoff": 0.0,
+      "volumeDb": 0.0
+    },
+    {
+      "amp": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 1.0
+      },
+      "cutoffHz": 8000.0,
+      "envAmount": 0.0,
+      "filter": "OFF",
+      "filterEnv": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 0.0
+      },
+      "fineCents": 0.0,
+      "interp": "HERMITE",
+      "keyTrack": 0.0,
+      "kind": "SAMPLER",
+      "loop": "OFF",
+      "loopEnd": 0,
+      "loopStart": 0,
+      "name": "EMPTY",
+      "pan": 0.0,
+      "polyphony": 32,
+      "resonance": 0.0,
+      "rootNote": 60,
+      "sample": null,
+      "velToAmp": 1.0,
+      "velToCutoff": 0.0,
+      "volumeDb": 0.0
+    },
+    {
+      "amp": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 1.0
+      },
+      "cutoffHz": 8000.0,
+      "envAmount": 0.0,
+      "filter": "OFF",
+      "filterEnv": {
+        "attackMs": 2.0,
+        "decayMs": 300.0,
+        "releaseMs": 200.0,
+        "sustain": 0.0
+      },
+      "fineCents": 0.0,
+      "interp": "HERMITE",
+      "keyTrack": 0.0,
+      "kind": "SAMPLER",
+      "loop": "OFF",
+      "loopEnd": 0,
+      "loopStart": 0,
+      "name": "EMPTY",
+      "pan": 0.0,
+      "polyphony": 32,
+      "resonance": 0.0,
+      "rootNote": 60,
+      "sample": null,
+      "velToAmp": 1.0,
+      "velToCutoff": 0.0,
+      "volumeDb": 0.0
+    }
+  ],
+  "plugins": [],
+  "schemaVersion": 10,
+  "song": {
+    "countInBars": 1,
+    "currentSection": 0,
+    "currentTrack": 0,
+    "loops": [
+      {
+        "bars": 1,
+        "beatsPerBar": 4,
+        "gainDb": 0.0,
+        "lpHz": 20000.0,
+        "name": "EMPTY",
+        "quantize": "BAR",
+        "reverse": false,
+        "sample": null,
+        "screw": 1.0,
+        "shift": 0.0,
+        "slices": 16,
+        "sync": "VARISPEED",
+        "track": 8
+      },
+      {
+        "bars": 1,
+        "beatsPerBar": 4,
+        "gainDb": 0.0,
+        "lpHz": 20000.0,
+        "name": "EMPTY",
+        "quantize": "BAR",
+        "reverse": false,
+        "sample": null,
+        "screw": 1.0,
+        "shift": 0.0,
+        "slices": 16,
+        "sync": "VARISPEED",
+        "track": 9
+      },
+      {
+        "bars": 1,
+        "beatsPerBar": 4,
+        "gainDb": 0.0,
+        "lpHz": 20000.0,
+        "name": "EMPTY",
+        "quantize": "BAR",
+        "reverse": false,
+        "sample": null,
+        "screw": 1.0,
+        "shift": 0.0,
+        "slices": 16,
+        "sync": "VARISPEED",
+        "track": 10
+      },
+      {
+        "bars": 1,
+        "beatsPerBar": 4,
+        "gainDb": 0.0,
+        "lpHz": 20000.0,
+        "name": "EMPTY",
+        "quantize": "BAR",
+        "reverse": false,
+        "sample": null,
+        "screw": 1.0,
+        "shift": 0.0,
+        "slices": 16,
+        "sync": "VARISPEED",
+        "track": 11
+      },
+      {
+        "bars": 1,
+        "beatsPerBar": 4,
+        "gainDb": 0.0,
+        "lpHz": 20000.0,
+        "name": "EMPTY",
+        "quantize": "BAR",
+        "reverse": false,
+        "sample": null,
+        "screw": 1.0,
+        "shift": 0.0,
+        "slices": 16,
+        "sync": "VARISPEED",
+        "track": 12
+      },
+      {
+        "bars": 1,
+        "beatsPerBar": 4,
+        "gainDb": 0.0,
+        "lpHz": 20000.0,
+        "name": "EMPTY",
+        "quantize": "BAR",
+        "reverse": false,
+        "sample": null,
+        "screw": 1.0,
+        "shift": 0.0,
+        "slices": 16,
+        "sync": "VARISPEED",
+        "track": 13
+      },
+      {
+        "bars": 1,
+        "beatsPerBar": 4,
+        "gainDb": 0.0,
+        "lpHz": 20000.0,
+        "name": "EMPTY",
+        "quantize": "BAR",
+        "reverse": false,
+        "sample": null,
+        "screw": 1.0,
+        "shift": 0.0,
+        "slices": 16,
+        "sync": "VARISPEED",
+        "track": 14
+      },
+      {
+        "bars": 1,
+        "beatsPerBar": 4,
+        "gainDb": 0.0,
+        "lpHz": 20000.0,
+        "name": "EMPTY",
+        "quantize": "BAR",
+        "reverse": false,
+        "sample": null,
+        "screw": 1.0,
+        "shift": 0.0,
+        "slices": 16,
+        "sync": "VARISPEED",
+        "track": 15
+      }
+    ],
+    "masterDb": -5.0,
+    "masterFx": [
+      {
+        "p": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "OFF"
+      },
+      {
+        "p": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "OFF"
+      }
+    ],
+    "metronome": "OFF",
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "patterns": [
+      {
+        "automation": [
+          {
+            "cc": 64,
+            "track": 0,
+            "values": [
+              0,
+              127,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              0,
+              127,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              0,
+              127,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              0,
+              127,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              0,
+              127,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              0,
+              127,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              0,
+              127,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              0,
+              127,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1
+            ]
+          }
+        ],
+        "grid": "1/16",
+        "name": "NOCTURNE",
+        "notes": [
+          [
+            0,
+            0,
+            480,
+            40,
+            58
+          ],
+          [
+            0,
+            0,
+            1728,
+            71,
+            84
+          ],
+          [
+            0,
+            480,
+            480,
+            47,
+            50
+          ],
+          [
+            0,
+            960,
+            480,
+            52,
+            58
+          ],
+          [
+            0,
+            1440,
+            480,
+            55,
+            50
+          ],
+          [
+            0,
+            1920,
+            480,
+            59,
+            58
+          ],
+          [
+            0,
+            1920,
+            432,
+            72,
+            84
+          ],
+          [
+            0,
+            2400,
+            480,
+            55,
+            50
+          ],
+          [
+            0,
+            2400,
+            432,
+            71,
+            84
+          ],
+          [
+            0,
+            2880,
+            480,
+            52,
+            58
+          ],
+          [
+            0,
+            2880,
+            864,
+            67,
+            84
+          ],
+          [
+            0,
+            3360,
+            480,
+            47,
+            50
+          ],
+          [
+            0,
+            3840,
+            480,
+            36,
+            58
+          ],
+          [
+            0,
+            3840,
+            1296,
+            64,
+            84
+          ],
+          [
+            0,
+            4320,
+            480,
+            43,
+            50
+          ],
+          [
+            0,
+            4800,
+            480,
+            48,
+            58
+          ],
+          [
+            0,
+            5280,
+            480,
+            52,
+            50
+          ],
+          [
+            0,
+            5280,
+            432,
+            67,
+            84
+          ],
+          [
+            0,
+            5760,
+            480,
+            55,
+            58
+          ],
+          [
+            0,
+            5760,
+            1728,
+            72,
+            84
+          ],
+          [
+            0,
+            6240,
+            480,
+            52,
+            50
+          ],
+          [
+            0,
+            6720,
+            480,
+            48,
+            58
+          ],
+          [
+            0,
+            7200,
+            480,
+            43,
+            50
+          ],
+          [
+            0,
+            7680,
+            480,
+            45,
+            58
+          ],
+          [
+            0,
+            7680,
+            1296,
+            76,
+            84
+          ],
+          [
+            0,
+            8160,
+            480,
+            52,
+            50
+          ],
+          [
+            0,
+            8640,
+            480,
+            57,
+            58
+          ],
+          [
+            0,
+            9120,
+            480,
+            60,
+            50
+          ],
+          [
+            0,
+            9120,
+            432,
+            74,
+            84
+          ],
+          [
+            0,
+            9600,
+            480,
+            64,
+            58
+          ],
+          [
+            0,
+            9600,
+            864,
+            72,
+            84
+          ],
+          [
+            0,
+            10080,
+            480,
+            60,
+            50
+          ],
+          [
+            0,
+            10560,
+            480,
+            57,
+            58
+          ],
+          [
+            0,
+            10560,
+            864,
+            71,
+            84
+          ],
+          [
+            0,
+            11040,
+            480,
+            52,
+            50
+          ],
+          [
+            0,
+            11520,
+            480,
+            35,
+            58
+          ],
+          [
+            0,
+            11520,
+            864,
+            69,
+            84
+          ],
+          [
+            0,
+            12000,
+            480,
+            42,
+            50
+          ],
+          [
+            0,
+            12480,
+            480,
+            47,
+            58
+          ],
+          [
+            0,
+            12480,
+            864,
+            71,
+            84
+          ],
+          [
+            0,
+            12960,
+            480,
+            51,
+            50
+          ],
+          [
+            0,
+            13440,
+            480,
+            57,
+            58
+          ],
+          [
+            0,
+            13440,
+            1728,
+            75,
+            84
+          ],
+          [
+            0,
+            13920,
+            480,
+            51,
+            50
+          ],
+          [
+            0,
+            14400,
+            480,
+            47,
+            58
+          ],
+          [
+            0,
+            14880,
+            480,
+            42,
+            50
+          ],
+          [
+            0,
+            15360,
+            480,
+            40,
+            58
+          ],
+          [
+            0,
+            15360,
+            1728,
+            76,
+            84
+          ],
+          [
+            0,
+            15840,
+            480,
+            47,
+            50
+          ],
+          [
+            0,
+            16320,
+            480,
+            52,
+            58
+          ],
+          [
+            0,
+            16800,
+            480,
+            55,
+            50
+          ],
+          [
+            0,
+            17280,
+            480,
+            59,
+            58
+          ],
+          [
+            0,
+            17280,
+            432,
+            79,
+            84
+          ],
+          [
+            0,
+            17760,
+            480,
+            55,
+            50
+          ],
+          [
+            0,
+            17760,
+            432,
+            78,
+            84
+          ],
+          [
+            0,
+            18240,
+            480,
+            52,
+            58
+          ],
+          [
+            0,
+            18240,
+            864,
+            76,
+            84
+          ],
+          [
+            0,
+            18720,
+            480,
+            47,
+            50
+          ],
+          [
+            0,
+            19200,
+            480,
+            36,
+            58
+          ],
+          [
+            0,
+            19200,
+            1296,
+            72,
+            84
+          ],
+          [
+            0,
+            19680,
+            480,
+            43,
+            50
+          ],
+          [
+            0,
+            20160,
+            480,
+            48,
+            58
+          ],
+          [
+            0,
+            20640,
+            480,
+            52,
+            50
+          ],
+          [
+            0,
+            20640,
+            432,
+            76,
+            84
+          ],
+          [
+            0,
+            21120,
+            480,
+            55,
+            58
+          ],
+          [
+            0,
+            21120,
+            1728,
+            79,
+            84
+          ],
+          [
+            0,
+            21600,
+            480,
+            52,
+            50
+          ],
+          [
+            0,
+            22080,
+            480,
+            48,
+            58
+          ],
+          [
+            0,
+            22560,
+            480,
+            43,
+            50
+          ],
+          [
+            0,
+            23040,
+            432,
+            45,
+            56
+          ],
+          [
+            0,
+            23040,
+            864,
+            81,
+            84
+          ],
+          [
+            0,
+            23520,
+            432,
+            52,
+            56
+          ],
+          [
+            0,
+            24000,
+            432,
+            57,
+            56
+          ],
+          [
+            0,
+            24000,
+            864,
+            79,
+            84
+          ],
+          [
+            0,
+            24480,
+            432,
+            60,
+            56
+          ],
+          [
+            0,
+            24960,
+            432,
+            35,
+            56
+          ],
+          [
+            0,
+            24960,
+            864,
+            78,
+            84
+          ],
+          [
+            0,
+            25440,
+            432,
+            42,
+            56
+          ],
+          [
+            0,
+            25920,
+            432,
+            47,
+            56
+          ],
+          [
+            0,
+            25920,
+            864,
+            75,
+            84
+          ],
+          [
+            0,
+            26400,
+            432,
+            51,
+            56
+          ],
+          [
+            0,
+            26880,
+            3360,
+            28,
+            62
+          ],
+          [
+            0,
+            26880,
+            3360,
+            40,
+            62
+          ],
+          [
+            0,
+            26880,
+            3360,
+            47,
+            62
+          ],
+          [
+            0,
+            26880,
+            3024,
+            76,
+            84
+          ],
+          [
+            0,
+            27360,
+            2880,
+            64,
+            60
+          ],
+          [
+            0,
+            27840,
+            2400,
+            67,
+            58
+          ]
+        ],
+        "steps": 128
+      },
+      {
+        "automation": [],
+        "grid": "1/16",
+        "name": "DYNAMICS",
+        "notes": [
+          [
+            0,
+            0,
+            1680,
+            36,
+            16
+          ],
+          [
+            0,
+            0,
+            1680,
+            48,
+            16
+          ],
+          [
+            0,
+            0,
+            1680,
+            55,
+            16
+          ],
+          [
+            0,
+            0,
+            1680,
+            64,
+            16
+          ],
+          [
+            0,
+            0,
+            1680,
+            72,
+            16
+          ],
+          [
+            0,
+            1920,
+            1680,
+            36,
+            30
+          ],
+          [
+            0,
+            1920,
+            1680,
+            48,
+            30
+          ],
+          [
+            0,
+            1920,
+            1680,
+            55,
+            30
+          ],
+          [
+            0,
+            1920,
+            1680,
+            64,
+            30
+          ],
+          [
+            0,
+            1920,
+            1680,
+            72,
+            30
+          ],
+          [
+            0,
+            3840,
+            1680,
+            36,
+            45
+          ],
+          [
+            0,
+            3840,
+            1680,
+            48,
+            45
+          ],
+          [
+            0,
+            3840,
+            1680,
+            55,
+            45
+          ],
+          [
+            0,
+            3840,
+            1680,
+            64,
+            45
+          ],
+          [
+            0,
+            3840,
+            1680,
+            72,
+            45
+          ],
+          [
+            0,
+            5760,
+            1680,
+            36,
+            60
+          ],
+          [
+            0,
+            5760,
+            1680,
+            48,
+            60
+          ],
+          [
+            0,
+            5760,
+            1680,
+            55,
+            60
+          ],
+          [
+            0,
+            5760,
+            1680,
+            64,
+            60
+          ],
+          [
+            0,
+            5760,
+            1680,
+            72,
+            60
+          ],
+          [
+            0,
+            7680,
+            1680,
+            36,
+            75
+          ],
+          [
+            0,
+            7680,
+            1680,
+            48,
+            75
+          ],
+          [
+            0,
+            7680,
+            1680,
+            55,
+            75
+          ],
+          [
+            0,
+            7680,
+            1680,
+            64,
+            75
+          ],
+          [
+            0,
+            7680,
+            1680,
+            72,
+            75
+          ],
+          [
+            0,
+            9600,
+            1680,
+            36,
+            90
+          ],
+          [
+            0,
+            9600,
+            1680,
+            48,
+            90
+          ],
+          [
+            0,
+            9600,
+            1680,
+            55,
+            90
+          ],
+          [
+            0,
+            9600,
+            1680,
+            64,
+            90
+          ],
+          [
+            0,
+            9600,
+            1680,
+            72,
+            90
+          ],
+          [
+            0,
+            11520,
+            1680,
+            36,
+            108
+          ],
+          [
+            0,
+            11520,
+            1680,
+            48,
+            108
+          ],
+          [
+            0,
+            11520,
+            1680,
+            55,
+            108
+          ],
+          [
+            0,
+            11520,
+            1680,
+            64,
+            108
+          ],
+          [
+            0,
+            11520,
+            1680,
+            72,
+            108
+          ],
+          [
+            0,
+            13440,
+            1680,
+            36,
+            127
+          ],
+          [
+            0,
+            13440,
+            1680,
+            48,
+            127
+          ],
+          [
+            0,
+            13440,
+            1680,
+            55,
+            127
+          ],
+          [
+            0,
+            13440,
+            1680,
+            64,
+            127
+          ],
+          [
+            0,
+            13440,
+            1680,
+            72,
+            127
+          ]
+        ],
+        "steps": 64
+      },
+      {
+        "automation": [
+          {
+            "cc": 64,
+            "track": 0,
+            "values": [
+              0,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              127,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              0,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1
+            ]
+          }
+        ],
+        "grid": "1/16",
+        "name": "PEDAL",
+        "notes": [
+          [
+            0,
+            0,
+            240,
+            36,
+            115
+          ],
+          [
+            0,
+            0,
+            240,
+            43,
+            115
+          ],
+          [
+            0,
+            0,
+            240,
+            48,
+            115
+          ],
+          [
+            0,
+            0,
+            240,
+            55,
+            115
+          ],
+          [
+            0,
+            0,
+            240,
+            64,
+            115
+          ],
+          [
+            0,
+            1920,
+            240,
+            96,
+            90
+          ],
+          [
+            0,
+            1920,
+            240,
+            100,
+            90
+          ],
+          [
+            0,
+            1920,
+            240,
+            103,
+            90
+          ],
+          [
+            0,
+            7680,
+            240,
+            36,
+            115
+          ],
+          [
+            0,
+            7680,
+            240,
+            43,
+            115
+          ],
+          [
+            0,
+            7680,
+            240,
+            48,
+            115
+          ],
+          [
+            0,
+            7680,
+            240,
+            55,
+            115
+          ],
+          [
+            0,
+            7680,
+            240,
+            64,
+            115
+          ],
+          [
+            0,
+            9600,
+            240,
+            96,
+            90
+          ],
+          [
+            0,
+            9600,
+            240,
+            100,
+            90
+          ],
+          [
+            0,
+            9600,
+            240,
+            103,
+            90
+          ]
+        ],
+        "steps": 64
+      },
+      {
+        "automation": [],
+        "grid": "1/16",
+        "name": "REPEAT",
+        "notes": [
+          [
+            0,
+            0,
+            240,
+            69,
+            40
+          ],
+          [
+            0,
+            240,
+            240,
+            69,
+            45
+          ],
+          [
+            0,
+            480,
+            240,
+            69,
+            50
+          ],
+          [
+            0,
+            720,
+            240,
+            69,
+            55
+          ],
+          [
+            0,
+            960,
+            240,
+            69,
+            60
+          ],
+          [
+            0,
+            1200,
+            240,
+            69,
+            65
+          ],
+          [
+            0,
+            1440,
+            240,
+            69,
+            70
+          ],
+          [
+            0,
+            1680,
+            240,
+            69,
+            75
+          ],
+          [
+            0,
+            1920,
+            240,
+            69,
+            80
+          ],
+          [
+            0,
+            2160,
+            240,
+            69,
+            85
+          ],
+          [
+            0,
+            2400,
+            240,
+            69,
+            90
+          ],
+          [
+            0,
+            2640,
+            240,
+            69,
+            95
+          ],
+          [
+            0,
+            2880,
+            240,
+            69,
+            100
+          ],
+          [
+            0,
+            3120,
+            240,
+            69,
+            105
+          ],
+          [
+            0,
+            3360,
+            240,
+            69,
+            110
+          ],
+          [
+            0,
+            3600,
+            240,
+            69,
+            115
+          ],
+          [
+            0,
+            3840,
+            240,
+            76,
+            80
+          ],
+          [
+            0,
+            3840,
+            3840,
+            40,
+            80
+          ],
+          [
+            0,
+            3840,
+            3840,
+            52,
+            80
+          ],
+          [
+            0,
+            4080,
+            240,
+            78,
+            70
+          ],
+          [
+            0,
+            4320,
+            240,
+            76,
+            80
+          ],
+          [
+            0,
+            4560,
+            240,
+            78,
+            70
+          ],
+          [
+            0,
+            4800,
+            240,
+            76,
+            80
+          ],
+          [
+            0,
+            5040,
+            240,
+            78,
+            70
+          ],
+          [
+            0,
+            5280,
+            240,
+            76,
+            80
+          ],
+          [
+            0,
+            5520,
+            240,
+            78,
+            70
+          ],
+          [
+            0,
+            5760,
+            240,
+            76,
+            80
+          ],
+          [
+            0,
+            6000,
+            240,
+            78,
+            70
+          ],
+          [
+            0,
+            6240,
+            240,
+            76,
+            80
+          ],
+          [
+            0,
+            6480,
+            240,
+            78,
+            70
+          ],
+          [
+            0,
+            6720,
+            240,
+            76,
+            80
+          ],
+          [
+            0,
+            6960,
+            240,
+            78,
+            70
+          ],
+          [
+            0,
+            7200,
+            240,
+            76,
+            80
+          ],
+          [
+            0,
+            7440,
+            240,
+            78,
+            70
+          ]
+        ],
+        "steps": 32
+      },
+      {
+        "automation": [],
+        "grid": "1/16",
+        "name": "UPRIGHT",
+        "notes": [
+          [
+            2,
+            0,
+            768,
+            36,
+            92
+          ],
+          [
+            2,
+            0,
+            432,
+            72,
+            96
+          ],
+          [
+            2,
+            480,
+            432,
+            76,
+            96
+          ],
+          [
+            2,
+            960,
+            576,
+            52,
+            74
+          ],
+          [
+            2,
+            960,
+            576,
+            55,
+            74
+          ],
+          [
+            2,
+            960,
+            576,
+            60,
+            74
+          ],
+          [
+            2,
+            960,
+            648,
+            79,
+            96
+          ],
+          [
+            2,
+            1680,
+            216,
+            76,
+            96
+          ],
+          [
+            2,
+            1920,
+            768,
+            43,
+            86
+          ],
+          [
+            2,
+            1920,
+            864,
+            81,
+            96
+          ],
+          [
+            2,
+            2880,
+            576,
+            52,
+            74
+          ],
+          [
+            2,
+            2880,
+            576,
+            55,
+            74
+          ],
+          [
+            2,
+            2880,
+            576,
+            60,
+            74
+          ],
+          [
+            2,
+            2880,
+            864,
+            79,
+            96
+          ],
+          [
+            2,
+            3840,
+            768,
+            33,
+            92
+          ],
+          [
+            2,
+            3840,
+            432,
+            76,
+            96
+          ],
+          [
+            2,
+            4320,
+            432,
+            72,
+            96
+          ],
+          [
+            2,
+            4800,
+            576,
+            52,
+            74
+          ],
+          [
+            2,
+            4800,
+            576,
+            57,
+            74
+          ],
+          [
+            2,
+            4800,
+            576,
+            60,
+            74
+          ],
+          [
+            2,
+            4800,
+            648,
+            69,
+            96
+          ],
+          [
+            2,
+            5520,
+            216,
+            72,
+            96
+          ],
+          [
+            2,
+            5760,
+            768,
+            40,
+            86
+          ],
+          [
+            2,
+            5760,
+            864,
+            76,
+            96
+          ],
+          [
+            2,
+            6720,
+            576,
+            52,
+            74
+          ],
+          [
+            2,
+            6720,
+            576,
+            57,
+            74
+          ],
+          [
+            2,
+            6720,
+            576,
+            60,
+            74
+          ],
+          [
+            2,
+            7680,
+            768,
+            38,
+            92
+          ],
+          [
+            2,
+            7680,
+            432,
+            74,
+            96
+          ],
+          [
+            2,
+            8160,
+            432,
+            77,
+            96
+          ],
+          [
+            2,
+            8640,
+            576,
+            53,
+            74
+          ],
+          [
+            2,
+            8640,
+            576,
+            57,
+            74
+          ],
+          [
+            2,
+            8640,
+            576,
+            62,
+            74
+          ],
+          [
+            2,
+            8640,
+            648,
+            81,
+            96
+          ],
+          [
+            2,
+            9360,
+            216,
+            77,
+            96
+          ],
+          [
+            2,
+            9600,
+            768,
+            45,
+            86
+          ],
+          [
+            2,
+            9600,
+            864,
+            74,
+            96
+          ],
+          [
+            2,
+            10560,
+            576,
+            53,
+            74
+          ],
+          [
+            2,
+            10560,
+            576,
+            57,
+            74
+          ],
+          [
+            2,
+            10560,
+            576,
+            62,
+            74
+          ],
+          [
+            2,
+            10560,
+            864,
+            72,
+            96
+          ],
+          [
+            2,
+            11520,
+            768,
+            43,
+            92
+          ],
+          [
+            2,
+            11520,
+            432,
+            71,
+            96
+          ],
+          [
+            2,
+            12000,
+            432,
+            74,
+            96
+          ],
+          [
+            2,
+            12480,
+            576,
+            53,
+            74
+          ],
+          [
+            2,
+            12480,
+            576,
+            59,
+            74
+          ],
+          [
+            2,
+            12480,
+            576,
+            62,
+            74
+          ],
+          [
+            2,
+            12480,
+            432,
+            77,
+            96
+          ],
+          [
+            2,
+            12960,
+            432,
+            79,
+            96
+          ],
+          [
+            2,
+            13440,
+            768,
+            38,
+            86
+          ],
+          [
+            2,
+            13440,
+            1728,
+            83,
+            96
+          ],
+          [
+            2,
+            14400,
+            576,
+            53,
+            74
+          ],
+          [
+            2,
+            14400,
+            576,
+            59,
+            74
+          ],
+          [
+            2,
+            14400,
+            576,
+            62,
+            74
+          ]
+        ],
+        "steps": 64
+      },
+      {
+        "automation": [
+          {
+            "cc": 64,
+            "track": 1,
+            "values": [
+              0,
+              127,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              0,
+              127,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              0,
+              127,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              0,
+              127,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1
+            ]
+          }
+        ],
+        "grid": "1/16",
+        "name": "CHORALE",
+        "notes": [
+          [
+            1,
+            0,
+            3840,
+            36,
+            52
+          ],
+          [
+            1,
+            0,
+            3840,
+            48,
+            52
+          ],
+          [
+            1,
+            0,
+            3840,
+            55,
+            52
+          ],
+          [
+            1,
+            0,
+            3840,
+            64,
+            52
+          ],
+          [
+            1,
+            0,
+            3840,
+            72,
+            52
+          ],
+          [
+            1,
+            3840,
+            3840,
+            33,
+            48
+          ],
+          [
+            1,
+            3840,
+            3840,
+            45,
+            48
+          ],
+          [
+            1,
+            3840,
+            3840,
+            52,
+            48
+          ],
+          [
+            1,
+            3840,
+            3840,
+            60,
+            48
+          ],
+          [
+            1,
+            3840,
+            3840,
+            69,
+            48
+          ],
+          [
+            1,
+            7680,
+            3840,
+            29,
+            50
+          ],
+          [
+            1,
+            7680,
+            3840,
+            41,
+            50
+          ],
+          [
+            1,
+            7680,
+            3840,
+            57,
+            50
+          ],
+          [
+            1,
+            7680,
+            3840,
+            65,
+            50
+          ],
+          [
+            1,
+            7680,
+            3840,
+            72,
+            50
+          ],
+          [
+            1,
+            11520,
+            3840,
+            24,
+            44
+          ],
+          [
+            1,
+            11520,
+            3840,
+            36,
+            44
+          ],
+          [
+            1,
+            11520,
+            3840,
+            55,
+            44
+          ],
+          [
+            1,
+            11520,
+            3840,
+            64,
+            44
+          ],
+          [
+            1,
+            11520,
+            3840,
+            76,
+            44
+          ]
+        ],
+        "steps": 64
+      }
+    ],
+    "playMode": "SONG",
+    "quantizeOnRecord": false,
+    "recordOffsetMs": 0,
+    "recordQuantize": "1/16",
+    "returnLevel": [
+      1.0,
+      1.0
+    ],
+    "returns": [
+      {
+        "p": [
+          0.699999988079071,
+          0.4000000059604645,
+          20.0,
+          1.0,
+          1.0
+        ],
+        "type": "PLATE"
+      },
+      {
+        "p": [
+          3.0,
+          0.44999998807907104,
+          5000.0,
+          1.0,
+          1.0
+        ],
+        "type": "DELAY"
+      }
+    ],
+    "sections": [
+      {
+        "bpm10": 660,
+        "pattern": 0,
+        "repeats": 1,
+        "sigDen": 4,
+        "sigNum": 4
+      },
+      {
+        "bpm10": 900,
+        "pattern": 1,
+        "repeats": 1,
+        "sigDen": 4,
+        "sigNum": 4
+      },
+      {
+        "bpm10": 720,
+        "pattern": 2,
+        "repeats": 1,
+        "sigDen": 4,
+        "sigNum": 4
+      },
+      {
+        "bpm10": 1000,
+        "pattern": 3,
+        "repeats": 1,
+        "sigDen": 4,
+        "sigNum": 4
+      },
+      {
+        "bpm10": 1320,
+        "pattern": 4,
+        "repeats": 1,
+        "sigDen": 4,
+        "sigNum": 4
+      },
+      {
+        "bpm10": 600,
+        "pattern": 5,
+        "repeats": 1,
+        "sigDen": 4,
+        "sigNum": 4
+      },
+      {
+        "bpm10": 1200,
+        "pattern": 0,
+        "repeats": 1,
+        "sigDen": 4,
+        "sigNum": 4
+      },
+      {
+        "bpm10": 1200,
+        "pattern": 0,
+        "repeats": 1,
+        "sigDen": 4,
+        "sigNum": 4
+      },
+      {
+        "bpm10": 1200,
+        "pattern": 0,
+        "repeats": 1,
+        "sigDen": 4,
+        "sigNum": 4
+      },
+      {
+        "bpm10": 1200,
+        "pattern": 0,
+        "repeats": 1,
+        "sigDen": 4,
+        "sigNum": 4
+      },
+      {
+        "bpm10": 1200,
+        "pattern": 0,
+        "repeats": 1,
+        "sigDen": 4,
+        "sigNum": 4
+      },
+      {
+        "bpm10": 1200,
+        "pattern": 0,
+        "repeats": 1,
+        "sigDen": 4,
+        "sigNum": 4
+      },
+      {
+        "bpm10": 1200,
+        "pattern": 0,
+        "repeats": 1,
+        "sigDen": 4,
+        "sigNum": 4
+      },
+      {
+        "bpm10": 1200,
+        "pattern": 0,
+        "repeats": 1,
+        "sigDen": 4,
+        "sigNum": 4
+      },
+      {
+        "bpm10": 1200,
+        "pattern": 0,
+        "repeats": 1,
+        "sigDen": 4,
+        "sigNum": 4
+      },
+      {
+        "bpm10": 1200,
+        "pattern": 0,
+        "repeats": 1,
+        "sigDen": 4,
+        "sigNum": 4
+      },
+      {
+        "bpm10": 1200,
+        "pattern": 0,
+        "repeats": 1,
+        "sigDen": 4,
+        "sigNum": 4
+      },
+      {
+        "bpm10": 1200,
+        "pattern": 0,
+        "repeats": 1,
+        "sigDen": 4,
+        "sigNum": 4
+      },
+      {
+        "bpm10": 1200,
+        "pattern": 0,
+        "repeats": 1,
+        "sigDen": 4,
+        "sigNum": 4
+      },
+      {
+        "bpm10": 1200,
+        "pattern": 0,
+        "repeats": 1,
+        "sigDen": 4,
+        "sigNum": 4
+      },
+      {
+        "bpm10": 1200,
+        "pattern": 0,
+        "repeats": 1,
+        "sigDen": 4,
+        "sigNum": 4
+      },
+      {
+        "bpm10": 1200,
+        "pattern": 0,
+        "repeats": 1,
+        "sigDen": 4,
+        "sigNum": 4
+      },
+      {
+        "bpm10": 1200,
+        "pattern": 0,
+        "repeats": 1,
+        "sigDen": 4,
+        "sigNum": 4
+      },
+      {
+        "bpm10": 1200,
+        "pattern": 0,
+        "repeats": 1,
+        "sigDen": 4,
+        "sigNum": 4
+      },
+      {
+        "bpm10": 1200,
+        "pattern": 0,
+        "repeats": 1,
+        "sigDen": 4,
+        "sigNum": 4
+      },
+      {
+        "bpm10": 1200,
+        "pattern": 0,
+        "repeats": 1,
+        "sigDen": 4,
+        "sigNum": 4
+      }
+    ],
+    "snesEcho": {
+      "delay": 4,
+      "feedback": 50,
+      "fir": [
+        127,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "noiseRate": 28,
+      "volL": 40,
+      "volR": 40
+    },
+    "strict": {
+      "cmi": false,
+      "gb": false,
+      "snes": false
+    },
+    "swing": 50,
+    "swingGrid": "1/16",
+    "tracks": [
+      {
+        "inserts": [
+          {
+            "p": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "type": "OFF"
+          },
+          {
+            "p": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "type": "OFF"
+          }
+        ],
+        "instrument": 0,
+        "midi": {
+          "channel": 1,
+          "dest": "INTERNAL",
+          "port": "",
+          "program": 0
+        },
+        "mute": false,
+        "name": "GRAND",
+        "pan": 0.0,
+        "sendA": 0.15000000596046448,
+        "sendB": 0.0,
+        "solo": false,
+        "swing": false,
+        "type": "NOTES",
+        "volumeDb": 0.0
+      },
+      {
+        "inserts": [
+          {
+            "p": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "type": "OFF"
+          },
+          {
+            "p": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "type": "OFF"
+          }
+        ],
+        "instrument": 1,
+        "midi": {
+          "channel": 2,
+          "dest": "INTERNAL",
+          "port": "",
+          "program": 0
+        },
+        "mute": false,
+        "name": "SOFT",
+        "pan": 0.0,
+        "sendA": 0.25,
+        "sendB": 0.0,
+        "solo": false,
+        "swing": false,
+        "type": "NOTES",
+        "volumeDb": 0.0
+      },
+      {
+        "inserts": [
+          {
+            "p": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "type": "OFF"
+          },
+          {
+            "p": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "type": "OFF"
+          }
+        ],
+        "instrument": 2,
+        "midi": {
+          "channel": 3,
+          "dest": "INTERNAL",
+          "port": "",
+          "program": 0
+        },
+        "mute": false,
+        "name": "UPRIGHT",
+        "pan": 0.0,
+        "sendA": 0.10000000149011612,
+        "sendB": 0.0,
+        "solo": false,
+        "swing": false,
+        "type": "NOTES",
+        "volumeDb": -2.0
+      },
+      {
+        "inserts": [
+          {
+            "p": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "type": "OFF"
+          },
+          {
+            "p": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "type": "OFF"
+          }
+        ],
+        "instrument": 3,
+        "midi": {
+          "channel": 4,
+          "dest": "INTERNAL",
+          "port": "",
+          "program": 0
+        },
+        "mute": false,
+        "name": "TRACK 4",
+        "pan": 0.0,
+        "sendA": 0.0,
+        "sendB": 0.0,
+        "solo": false,
+        "swing": false,
+        "type": "NOTES",
+        "volumeDb": 0.0
+      },
+      {
+        "inserts": [
+          {
+            "p": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "type": "OFF"
+          },
+          {
+            "p": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "type": "OFF"
+          }
+        ],
+        "instrument": 4,
+        "midi": {
+          "channel": 5,
+          "dest": "INTERNAL",
+          "port": "",
+          "program": 0
+        },
+        "mute": false,
+        "name": "TRACK 5",
+        "pan": 0.0,
+        "sendA": 0.0,
+        "sendB": 0.0,
+        "solo": false,
+        "swing": false,
+        "type": "NOTES",
+        "volumeDb": 0.0
+      },
+      {
+        "inserts": [
+          {
+            "p": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "type": "OFF"
+          },
+          {
+            "p": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "type": "OFF"
+          }
+        ],
+        "instrument": 5,
+        "midi": {
+          "channel": 6,
+          "dest": "INTERNAL",
+          "port": "",
+          "program": 0
+        },
+        "mute": false,
+        "name": "TRACK 6",
+        "pan": 0.0,
+        "sendA": 0.0,
+        "sendB": 0.0,
+        "solo": false,
+        "swing": false,
+        "type": "NOTES",
+        "volumeDb": 0.0
+      },
+      {
+        "inserts": [
+          {
+            "p": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "type": "OFF"
+          },
+          {
+            "p": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "type": "OFF"
+          }
+        ],
+        "instrument": 6,
+        "midi": {
+          "channel": 7,
+          "dest": "INTERNAL",
+          "port": "",
+          "program": 0
+        },
+        "mute": false,
+        "name": "TRACK 7",
+        "pan": 0.0,
+        "sendA": 0.0,
+        "sendB": 0.0,
+        "solo": false,
+        "swing": false,
+        "type": "NOTES",
+        "volumeDb": 0.0
+      },
+      {
+        "inserts": [
+          {
+            "p": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "type": "OFF"
+          },
+          {
+            "p": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "type": "OFF"
+          }
+        ],
+        "instrument": 7,
+        "midi": {
+          "channel": 8,
+          "dest": "INTERNAL",
+          "port": "",
+          "program": 0
+        },
+        "mute": false,
+        "name": "TRACK 8",
+        "pan": 0.0,
+        "sendA": 0.0,
+        "sendB": 0.0,
+        "solo": false,
+        "swing": false,
+        "type": "NOTES",
+        "volumeDb": 0.0
+      },
+      {
+        "inserts": [
+          {
+            "p": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "type": "OFF"
+          },
+          {
+            "p": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "type": "OFF"
+          }
+        ],
+        "instrument": 8,
+        "midi": {
+          "channel": 9,
+          "dest": "INTERNAL",
+          "port": "",
+          "program": 0
+        },
+        "mute": false,
+        "name": "TRACK A",
+        "pan": 0.0,
+        "sendA": 0.0,
+        "sendB": 0.0,
+        "solo": false,
+        "swing": false,
+        "type": "NOTES",
+        "volumeDb": 0.0
+      },
+      {
+        "inserts": [
+          {
+            "p": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "type": "OFF"
+          },
+          {
+            "p": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "type": "OFF"
+          }
+        ],
+        "instrument": 9,
+        "midi": {
+          "channel": 10,
+          "dest": "INTERNAL",
+          "port": "",
+          "program": 0
+        },
+        "mute": false,
+        "name": "TRACK B",
+        "pan": 0.0,
+        "sendA": 0.0,
+        "sendB": 0.0,
+        "solo": false,
+        "swing": false,
+        "type": "NOTES",
+        "volumeDb": 0.0
+      },
+      {
+        "inserts": [
+          {
+            "p": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "type": "OFF"
+          },
+          {
+            "p": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "type": "OFF"
+          }
+        ],
+        "instrument": 10,
+        "midi": {
+          "channel": 11,
+          "dest": "INTERNAL",
+          "port": "",
+          "program": 0
+        },
+        "mute": false,
+        "name": "TRACK C",
+        "pan": 0.0,
+        "sendA": 0.0,
+        "sendB": 0.0,
+        "solo": false,
+        "swing": false,
+        "type": "NOTES",
+        "volumeDb": 0.0
+      },
+      {
+        "inserts": [
+          {
+            "p": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "type": "OFF"
+          },
+          {
+            "p": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "type": "OFF"
+          }
+        ],
+        "instrument": 11,
+        "midi": {
+          "channel": 12,
+          "dest": "INTERNAL",
+          "port": "",
+          "program": 0
+        },
+        "mute": false,
+        "name": "TRACK D",
+        "pan": 0.0,
+        "sendA": 0.0,
+        "sendB": 0.0,
+        "solo": false,
+        "swing": false,
+        "type": "NOTES",
+        "volumeDb": 0.0
+      },
+      {
+        "inserts": [
+          {
+            "p": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "type": "OFF"
+          },
+          {
+            "p": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "type": "OFF"
+          }
+        ],
+        "instrument": 12,
+        "midi": {
+          "channel": 13,
+          "dest": "INTERNAL",
+          "port": "",
+          "program": 0
+        },
+        "mute": false,
+        "name": "TRACK E",
+        "pan": 0.0,
+        "sendA": 0.0,
+        "sendB": 0.0,
+        "solo": false,
+        "swing": false,
+        "type": "NOTES",
+        "volumeDb": 0.0
+      },
+      {
+        "inserts": [
+          {
+            "p": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "type": "OFF"
+          },
+          {
+            "p": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "type": "OFF"
+          }
+        ],
+        "instrument": 13,
+        "midi": {
+          "channel": 14,
+          "dest": "INTERNAL",
+          "port": "",
+          "program": 0
+        },
+        "mute": false,
+        "name": "TRACK F",
+        "pan": 0.0,
+        "sendA": 0.0,
+        "sendB": 0.0,
+        "solo": false,
+        "swing": false,
+        "type": "NOTES",
+        "volumeDb": 0.0
+      },
+      {
+        "inserts": [
+          {
+            "p": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "type": "OFF"
+          },
+          {
+            "p": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "type": "OFF"
+          }
+        ],
+        "instrument": 14,
+        "midi": {
+          "channel": 15,
+          "dest": "INTERNAL",
+          "port": "",
+          "program": 0
+        },
+        "mute": false,
+        "name": "TRACK G",
+        "pan": 0.0,
+        "sendA": 0.0,
+        "sendB": 0.0,
+        "solo": false,
+        "swing": false,
+        "type": "NOTES",
+        "volumeDb": 0.0
+      },
+      {
+        "inserts": [
+          {
+            "p": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "type": "OFF"
+          },
+          {
+            "p": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "type": "OFF"
+          }
+        ],
+        "instrument": 15,
+        "midi": {
+          "channel": 16,
+          "dest": "INTERNAL",
+          "port": "",
+          "program": 0
+        },
+        "mute": false,
+        "name": "TRACK H",
+        "pan": 0.0,
+        "sendA": 0.0,
+        "sendB": 0.0,
+        "solo": false,
+        "swing": false,
+        "type": "NOTES",
+        "volumeDb": 0.0
+      }
+    ],
+    "vapor": 0
+  }
+}

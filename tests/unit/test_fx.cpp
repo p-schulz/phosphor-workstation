@@ -1,4 +1,4 @@
-// Effect units (PLAN.md §7.5): parameter table, CHORUS, TAPE, CRUSH, LOFI, PLATE, DELAY, DUCK, and
+// Effect units (PLAN.md §7.5): parameter table, CHORUS, TAPE, CRUSH, LOFI, PLATE, DELAY, DUCK, TREMOLO, WIDE and
 // that every unit runs allocation-free. GATE has its own file (test_gate_reverb.cpp).
 
 #include <catch2/catch_approx.hpp>
@@ -188,6 +188,123 @@ TEST_CASE("DUCK pulls the level down while the source track plays", "[vapor][fx]
     CHECK(rms(out.l, kRate / 4, kRate / 2 - 100) == Catch::Approx(rms(s, kRate / 4, kRate / 2 - 100)));
     CHECK(rms(out.l, kRate / 2 + 200, kRate / 2 + 2400) < 0.1 * rms(s, kRate / 2 + 200, kRate / 2 + 2400));
     CHECK(rms(out.l, kRate * 9 / 10, kRate) > 0.9 * rms(s, kRate * 9 / 10, kRate)); // recovered
+}
+
+TEST_CASE("TREMOLO: RATE cycles per second, never boosts; PHASE 0 tremolo, 180 auto-pan", "[vapor][fx][keys]") {
+    const Stereo dc{std::vector<float>(kRate, 1.0f), std::vector<float>(kRate, 1.0f)};
+    model::FxSlot slot = model::make_fx(model::FxType::Tremolo);
+    slot.p = {5.0f, 1.0f, 0.0f, 0.0f, 0.0f};
+    {
+        dsp::TremoloFx fx(kRate);
+        const Stereo out = run_fx(fx, slot, dc);
+        CHECK(out.l == out.r);
+        CHECK(*std::max_element(out.l.begin(), out.l.end()) <= 1.0f);
+        CHECK(*std::max_element(out.l.begin(), out.l.end()) > 0.999f);
+        CHECK(*std::min_element(out.l.begin(), out.l.end()) < 0.001f);
+        int cycles = 0;
+        for (std::size_t i = 1; i < out.l.size(); ++i) {
+            cycles += out.l[i - 1] < 0.5f && out.l[i] >= 0.5f;
+        }
+        CHECK(cycles == 5);
+    }
+    {
+        slot.p[2] = 180.0f;
+        dsp::TremoloFx fx(kRate);
+        const Stereo out = run_fx(fx, slot, dc);
+        float worst = 0.0f;
+        for (std::size_t i = 0; i < out.l.size(); ++i) {
+            worst = std::max(worst, std::fabs(out.l[i] + out.r[i] - 1.0f));
+        }
+        CHECK(worst < 1e-4f); // the level moves from side to side, the sum stays
+        CHECK(*std::min_element(out.r.begin(), out.r.end()) < 0.001f);
+    }
+    {
+        slot.p[1] = 0.0f;
+        dsp::TremoloFx fx(kRate);
+        const auto s = sine(440.0, kRate);
+        const Stereo out = run_fx(fx, slot, Stereo{s, s});
+        CHECK(out.l == s);
+        CHECK(out.r == s);
+    }
+}
+
+TEST_CASE("WIDE: side gain, mono sum kept, bass side removed, SPACE widens a mono source", "[fx]") {
+    Noise noise;
+    Stereo in{std::vector<float>(kRate), std::vector<float>(kRate)};
+    for (std::size_t i = 0; i < in.l.size(); ++i) {
+        in.l[i] = noise.next() * 0.5f;
+        in.r[i] = noise.next() * 0.5f;
+    }
+    model::FxSlot slot = model::make_fx(model::FxType::Wide);
+    auto max_diff = [](const Stereo& a, const Stereo& b, float sign) {
+        float worst = 0.0f;
+        for (std::size_t i = 0; i < a.l.size(); ++i) {
+            worst = std::max(worst, std::fabs((a.l[i] + sign * a.r[i]) - (b.l[i] + sign * b.r[i])));
+        }
+        return worst;
+    };
+    SECTION("WIDTH 1, SPACE 0, MONO 0 passes the signal") {
+        slot.p = {1.0f, 0.0f, 0.0f, 15.0f, 0.0f};
+        dsp::WideFx fx(kRate);
+        const Stereo out = run_fx(fx, slot, in);
+        for (std::size_t i = 0; i < in.l.size(); ++i) {
+            REQUIRE(out.l[i] == Catch::Approx(in.l[i]).margin(1e-6));
+            REQUIRE(out.r[i] == Catch::Approx(in.r[i]).margin(1e-6));
+        }
+    }
+    SECTION("WIDTH scales the side; WIDTH 0 is mono") {
+        dsp::WideFx fx2(kRate);
+        slot.p = {2.0f, 0.0f, 0.0f, 15.0f, 0.0f};
+        const Stereo wide = run_fx(fx2, slot, in);
+        Stereo twice = in;
+        for (std::size_t i = 0; i < in.l.size(); ++i) { // L - R doubles
+            twice.l[i] = 2.0f * in.l[i];
+            twice.r[i] = 2.0f * in.r[i];
+        }
+        CHECK(max_diff(wide, twice, -1.0f) < 1e-5f);
+        dsp::WideFx fx0(kRate);
+        slot.p[0] = 0.0f;
+        const Stereo mono = run_fx(fx0, slot, in);
+        CHECK(mono.l == mono.r);
+    }
+    SECTION("the mono sum L + R never changes") {
+        slot.p = {2.0f, 300.0f, 1.0f, 7.5f, 0.0f};
+        dsp::WideFx fx(kRate);
+        CHECK(max_diff(run_fx(fx, slot, in), in, 1.0f) < 1e-5f);
+    }
+    SECTION("MONO takes the bass out of the side, not the mid") {
+        slot.p = {1.0f, 200.0f, 0.0f, 15.0f, 0.0f};
+        const auto low = sine(50.0, kRate);
+        const auto high = sine(2000.0, kRate);
+        auto side_gain_db = [&](const std::vector<float>& s) { // input: S = s, M = 0 (L = s, R = -s)
+            std::vector<float> neg(s.size());
+            std::transform(s.begin(), s.end(), neg.begin(), [](float v) { return -v; });
+            dsp::WideFx fx(kRate);
+            const Stereo out = run_fx(fx, slot, Stereo{s, neg});
+            return 20.0 * std::log10(rms(out.l, kRate / 2, kRate) / rms(s, kRate / 2, kRate));
+        };
+        CHECK(side_gain_db(low) < -20.0);           // two octaves under a 12 dB/oct high-pass: ~-24 dB
+        CHECK(std::fabs(side_gain_db(high)) < 0.1); // far above it: untouched
+        dsp::WideFx fx(kRate);
+        const Stereo out = run_fx(fx, slot, Stereo{low, low}); // a centred bass passes
+        CHECK(out.l == low);
+        CHECK(out.r == low);
+    }
+    SECTION("SPACE makes a centred source stereo") {
+        slot.p = {1.0f, 0.0f, 0.5f, 15.0f, 0.0f};
+        const Stereo centre{in.l, in.l};
+        dsp::WideFx fx(kRate);
+        const Stereo out = run_fx(fx, slot, centre);
+        double lr = 0.0, ll = 0.0, rr = 0.0;
+        for (std::size_t i = kRate / 10; i < out.l.size(); ++i) {
+            lr += double(out.l[i]) * out.r[i];
+            ll += double(out.l[i]) * out.l[i];
+            rr += double(out.r[i]) * out.r[i];
+        }
+        const double corr = lr / std::sqrt(ll * rr); // white noise: (1 - SPACE^2) / (1 + SPACE^2) = 0.6
+        CHECK(corr == Catch::Approx(0.6).margin(0.03));
+        CHECK(max_diff(out, centre, 1.0f) < 1e-5f);
+    }
 }
 
 TEST_CASE("Every FX unit processes allocation-free and stays finite", "[vapor][fx][realtime]") {

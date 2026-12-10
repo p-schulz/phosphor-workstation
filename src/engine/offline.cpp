@@ -12,29 +12,38 @@ namespace phos::engine {
 
 namespace {
 
-// Plays `d` from the start (transport PLAY) through a private engine for `total` frames.
-// Deterministic: no host clock, fixed 512-frame blocks, fresh engine and effect units.
+// Plays `d` from the start (transport PLAY) through a private engine for `total` frames; with
+// `stop_frame` > 0 the transport stops there (notes release, tails ring on) instead of looping.
+// Deterministic: no host clock, fixed blocks (512 frames unless asked), fresh engine and effect units.
 void run_engine(const model::Document& d, std::uint32_t rate, std::size_t total, std::vector<float>& l,
-                std::vector<float>& r, PluginFactory* plugins) {
+                std::vector<float>& r, PluginFactory* plugins, std::uint32_t block = 512, std::size_t stop_frame = 0) {
+    block = std::clamp<std::uint32_t>(block, 1, 2048);
     auto eng = std::make_unique<Engine>();
     eng->prepare(rate, 2);
     SnapshotBuilder builder;
     builder.set_plugin_factory(plugins);
     builder.stretch_now(d, d.song.section().bpm10, rate);
+    builder.piano_now(d, rate);
     eng->publish(builder.build(d, rate));
     // The master level is a command in the live app (it follows the song); here it is sent once.
     eng->send(EngineCommand::set_param(EngineParam::MasterGainDb, d.song.master_db));
     eng->send(EngineCommand::transport(TransportAction::Play)); // handled after the snapshot swap
     l.assign(total, 0.0f);
     r.assign(total, 0.0f);
-    std::vector<float> buf(2 * 512);
-    for (std::size_t pos = 0; pos < total; pos += 512) {
-        const auto n = static_cast<std::uint32_t>(std::min<std::size_t>(512, total - pos));
-        eng->render_offline(buf.data(), n, 2);
-        for (std::uint32_t i = 0; i < n; ++i) {
+    std::vector<float> buf(2 * static_cast<std::size_t>(block));
+    for (std::size_t pos = 0; pos < total;) {
+        std::size_t n = std::min<std::size_t>(block, total - pos);
+        if (pos < stop_frame) {
+            n = std::min(n, stop_frame - pos); // the block ends exactly at the stop
+        } else if (pos == stop_frame && stop_frame > 0) {
+            eng->send(EngineCommand::transport(TransportAction::Stop)); // handled at this block's start
+        }
+        eng->render_offline(buf.data(), static_cast<std::uint32_t>(n), 2);
+        for (std::size_t i = 0; i < n; ++i) {
             l[pos + i] = buf[2 * i];
             r[pos + i] = buf[2 * i + 1];
         }
+        pos += n;
     }
     eng->collect_garbage();
 }
@@ -125,10 +134,12 @@ std::vector<int> stem_tracks(const model::Song& s) {
 Render render_song(const model::Document& doc, const SongRender& opt) {
     model::Document d = doc;
     prepare_doc(d.song, opt.master);
-    const auto total =
-        static_cast<std::size_t>(song_frames(d.song, opt.sample_rate) + static_cast<std::uint64_t>(opt.tail_s * opt.sample_rate));
+    // The song plays once; then the transport stops, as STOP would, and the tail holds only the
+    // release and reverb tails (looping on would start the song again in the tail).
+    const auto end = static_cast<std::size_t>(song_frames(d.song, opt.sample_rate));
+    const auto total = end + static_cast<std::size_t>(opt.tail_s * opt.sample_rate);
     Render out;
-    run_engine(d, opt.sample_rate, total, out.left, out.right, opt.plugins);
+    run_engine(d, opt.sample_rate, total, out.left, out.right, opt.plugins, opt.block_frames, end);
     if (!opt.stems) {
         return out;
     }
@@ -141,7 +152,7 @@ Render render_song(const model::Document& doc, const SongRender& opt) {
         }
         Stem stem;
         stem.track = t;
-        run_engine(solo, opt.sample_rate, total, stem.left, stem.right, opt.plugins);
+        run_engine(solo, opt.sample_rate, total, stem.left, stem.right, opt.plugins, opt.block_frames, end);
         out.stems.push_back(std::move(stem));
     }
     return out;

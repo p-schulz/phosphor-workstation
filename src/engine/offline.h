@@ -38,6 +38,9 @@ struct SongRender {
     bool stems = false;  // also one render per track with everything else muted
     std::uint32_t sample_rate = 48000;
     PluginFactory* plugins = nullptr; // external plugins: own instances from the saved state (M10)
+    // Engine block size, 1..2048. Live playback runs the same Engine::process with the device
+    // buffer's size; tests render at those sizes to show that offline equals live.
+    std::uint32_t block_frames = 512;
 };
 struct Stem {
     int track = 0;

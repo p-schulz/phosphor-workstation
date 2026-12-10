@@ -1,8 +1,9 @@
 // examplegen: writes PHOSPHOR's example content into examples/ (no third-party audio; everything
 // is synthesised or rendered offline):
 //   examples/library/*.phinst      an instrument library (Game Boy, SNES, vaporwave, shapes, GM)
-//   examples/projects/*.phosphor   GB ADVENTURE, SNES FIELD, VAPOR PLAZA, GATED DRUMS, WAVEFORMS: built by
-//                                  loading instruments back from that library, like a user would
+//   examples/projects/*.phosphor   GB ADVENTURE, SNES FIELD, VAPOR PLAZA, GATED DRUMS, WAVEFORMS, GRAND
+//                                  PIANO (grand_piano.cpp), ELECTRIC PIANO (electric_piano.cpp): built
+//                                  by loading instruments back from that library, like a user would
 //   examples/midi/GB ADVENTURE.mid the GB song as MIDI, for "IMPORT" with the library
 //
 //   examplegen <examples dir>        (CMake target `examples`)
@@ -14,6 +15,8 @@
 #include <string>
 #include <utility>
 #include <vector>
+
+#include "examplegen.h"
 
 #include "content/presets.h"
 #include "engine/offline.h"
@@ -30,9 +33,7 @@ using namespace phos::model;
 using content::presets::chord;
 using content::presets::note;
 
-namespace {
-
-constexpr std::uint32_t kRate = 32000; // the SNES rate: good enough, half the size of 48 kHz files
+namespace examplegen { // shared with the other song files (examplegen.h)
 
 fs::path g_library;
 
@@ -132,6 +133,14 @@ void build_library() {
     put(named(synth_bass("SYNTH BASS", 600.0f, 0.6f), "SYNTH BASS"));
     put(named(drum_kit("DRUM KIT"), "DRUM KIT"));
     put(named(bell("GLASS BELL"), "GLASS BELL"));
+    // Modelled keys (M12).
+    put(epiano("TINE"));
+    put(epiano("TINE BARK"));
+    put(epiano("REED"));
+    put(epiano("FM KEYS"));
+    put(piano("GRAND"));
+    put(piano("GRAND SOFT"));
+    put(piano("UPRIGHT"));
     // Shapes (WAVEFORMS).
     put(shape("SHAPE SINE", OscWave::Sine, -4.0f));
     put(shape("SHAPE TRIANGLE", OscWave::Triangle, -2.4f));
@@ -148,14 +157,14 @@ void build_library() {
     put(named(take("SYNTH BASS"), "BASS"));
     put(named(take("SNES STRINGS"), "STRINGS"));
     put(named(take("GB LEAD"), "SYNTH LEAD"));
-    put(named(take("E.PIANO"), "PIANO"));
+    put(named(take("GRAND"), "PIANO"));
     put(named(take("DRUM KIT"), "DRUMS"));
 }
 
 // --- Song helpers ----------------------------------------------------------------------------
 
 // A melody: (note, beats) in sequence from `start`; note -1 = rest.
-void melody(Pattern& p, int track, double start, std::initializer_list<std::pair<int, double>> notes, int vel = 100) {
+void melody(Pattern& p, int track, double start, std::initializer_list<std::pair<int, double>> notes, int vel) {
     double at = start;
     for (const auto& [n, beats] : notes) {
         if (n >= 0) {
@@ -548,9 +557,10 @@ Document waveforms() {
     return d;
 }
 
-} // namespace
+} // namespace examplegen
 
 int main(int argc, char** argv) {
+    using namespace examplegen;
     if (argc != 2) {
         std::fprintf(stderr, "usage: examplegen <examples dir>\n");
         return 2;
@@ -570,6 +580,8 @@ int main(int argc, char** argv) {
     save(vapor_plaza(), projects, "VAPOR PLAZA");
     save(gated_drums(), projects, "GATED DRUMS");
     save(waveforms(), projects, "WAVEFORMS");
+    save(grand_piano(), projects, "GRAND PIANO");
+    save(electric_piano_project(), projects, "ELECTRIC PIANO");
     fs::create_directories(root / "midi");
     std::string error;
     if (!io::write_smf(root / "midi" / "GB ADVENTURE.mid", gb, "GB ADVENTURE", &error)) {

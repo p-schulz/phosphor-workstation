@@ -1,16 +1,21 @@
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
 
 #include <span>
+#include <vector>
 
 #include "engine/drum_voice.h"
+#include "engine/epiano_voice.h"
 #include "engine/gb_voice.h"
-#include "engine/snes_voice.h"
 #include "engine/messages.h"
+#include "engine/piano_resonance.h"
+#include "engine/piano_voice.h"
 #include "engine/sampler_voice.h"
+#include "engine/snes_voice.h"
 #include "engine/synth_voice.h"
 #include "engine/wave_voice.h"
 
@@ -18,10 +23,18 @@ namespace phos::engine {
 
 // Fixed voice pool: one tagged slot per voice for every instrument kind (SAMPLER, WAVETABLE, SYNTH,
 // DRUM) plus the M1 test voices (sine, click). No allocation after construction.
-// Steal order (PLAN.md §6.5): released-oldest -> quietest -> oldest.
+// Steal order (PLAN.md §6.5): released-oldest -> quietest -> oldest, first within the instrument's own
+// polyphony limit, then in the whole pool. A PIANO key that still sounds is struck again in its voice.
 class VoicePool {
 public:
     static constexpr int kMaxVoices = 64;
+    static constexpr int kResonanceStages = 4; // PIANO instruments with sympathetic strings at once (K6)
+
+    // Allocates the PIANO delay lines (kMaxVoices × PianoVoice::kMemoryFrames floats, 6 MB) and the
+    // resonance stages' strings (kResonanceStages × 0.5 MB) once.
+    VoicePool();
+    VoicePool(const VoicePool&) = delete;
+    VoicePool& operator=(const VoicePool&) = delete;
 
     void prepare(float sample_rate) noexcept;
     void set_limit(int voices) noexcept;
@@ -37,8 +50,12 @@ public:
     // Releases voices playing `note` (on `bus` only, if >= 0). Live notes honour the sustain pedal,
     // sequencer note-offs do not.
     void note_off(int note, int bus = -1, bool honour_sustain = true) noexcept;
-    // Sustain pedal (CC64): while down, note-offs are deferred until the pedal goes up.
+    // Sustain pedal (CC64): while down, note-offs are deferred until the pedal goes up. The live
+    // pedal holds every voice; a sequencer pedal (a CC 64 lane) holds the voices of its track's bus,
+    // sequencer note-offs included.
     void set_sustain(bool down) noexcept;
+    void set_sustain_bus(int bus, bool down) noexcept;
+    bool pedal_down(int bus) const noexcept { return sustain_ || (bus >= 0 && (pedal_buses_ >> bus & 1u) != 0); }
     // Pitch multiplier for all sine voices (pitch bend), and mod-wheel vibrato depth 0..1
     // (5.5 Hz, up to +-50 cents).
     void set_pitch_ratio(double ratio) noexcept { pitch_ratio_ = ratio; }
@@ -78,6 +95,7 @@ public:
             const void* r = v.kind == Kind::Sampler ? static_cast<const void*>(v.sv.sample())
                             : v.kind == Kind::Wave  ? static_cast<const void*>(v.wv.tables())
                             : v.kind == Kind::Snes  ? static_cast<const void*>(v.snes.brr())
+                            : v.kind == Kind::Piano ? v.pv.resource()
                                                     : nullptr;
             if (r && !fn(r)) {
                 return false;
@@ -87,6 +105,31 @@ public:
     }
 
     int active() const noexcept;
+    // Voices instrument `slot` holds, and whether one of them plays `note` (not yet released).
+    int active_in(int slot) const noexcept {
+        int n = 0;
+        for (const Voice& v : voices_) {
+            n += v.stage != Stage::Off && v.kind != Kind::Test && v.slot == slot ? 1 : 0;
+        }
+        return n;
+    }
+    bool holds(int slot, int note) const noexcept {
+        for (const Voice& v : voices_) {
+            if ((v.stage == Stage::Attack || v.stage == Stage::Sustain) && v.kind != Kind::Test && v.slot == slot &&
+                v.note == note) {
+                return true;
+            }
+        }
+        return false;
+    }
+    // Resonance stages in use (tests).
+    int resonating() const noexcept {
+        int n = 0;
+        for (const PianoResonance& r : resonance_) {
+            n += r.slot() >= 0 ? 1 : 0;
+        }
+        return n;
+    }
     int limit() const noexcept { return limit_; }
     std::uint64_t steals() const noexcept { return steals_; }
 
@@ -94,7 +137,7 @@ public:
 
 private:
     enum class Stage : std::uint8_t { Off, Attack, Sustain, Release };
-    enum class Kind : std::uint8_t { Test, Sampler, Wave, Synth, Drum, Gb, Snes };
+    enum class Kind : std::uint8_t { Test, Sampler, Wave, Synth, Drum, Gb, Snes, Epiano, Piano };
     struct Voice {
         Stage stage = Stage::Off;
         TestWave wave = TestWave::Sine;
@@ -115,10 +158,16 @@ private:
         DrumVoice dv;
         GbVoice gb;
         SnesVoice snes;
+        EpianoVoice ep;
+        PianoVoice pv;
         int gb_channel = -1; // STRICT GB: hardware channel 0..3
+        std::uint64_t born = 0; // pool clock at note-on (frames)
     };
 
     int pick_slot() noexcept;
+    // Per-instrument polyphony: when instrument `slot` already holds `max` voices, the one of them to
+    // take over (released-oldest -> quietest -> oldest, as pick_slot), else nullptr.
+    Voice* steal_in_slot(int slot, int max) noexcept;
     void render_voice(Voice& v, float* left, float* right, std::size_t frames, double pitch) noexcept;
     void release(Voice& v) noexcept;
     float level(const Voice& v) const noexcept {
@@ -135,11 +184,28 @@ private:
             return v.gb.level();
         case Kind::Snes:
             return v.snes.level();
+        case Kind::Epiano:
+            return v.ep.level();
+        case Kind::Piano:
+            return v.pv.level();
         case Kind::Test:
             break;
         }
         return v.env * v.velocity;
     }
+    // The level stealing compares: a voice in its first 50 ms counts at least its velocity, so a note
+    // still in its attack is not taken for the quietest (a fast run would otherwise steal each new
+    // note's predecessor).
+    float steal_level(const Voice& v) const noexcept {
+        const float lv = level(v);
+        return clock_ - v.born < static_cast<std::uint64_t>(0.05f * sample_rate_) ? std::max(lv, v.velocity) : lv;
+    }
+    // PIANO resonance (voice_pool_resonance.cpp), per render chunk: bind stages to the PIANO
+    // instruments that sound and clear their inputs; after the voices, run them into their buses.
+    void begin_resonance(std::span<const SamplerBlock> blocks) noexcept;
+    void end_resonance(std::span<float* const> lefts, std::span<float* const> rights, std::size_t pos, std::size_t n,
+                       std::span<const SamplerBlock> blocks) noexcept;
+    void render_piano(Voice& v, float* left, float* right, std::size_t n, const SamplerBlock& b) noexcept;
     void limit_kind(Kind kind, int max) noexcept;     // kill the oldest of `kind` until fewer than max
     // STRICT GB channel for a new note; `owner` is the voice still sounding on it (or null), which the
     // new note takes over.
@@ -148,18 +214,27 @@ private:
     Voice& init_voice(Voice& v, Kind kind, int slot, int note, float velocity, int bus) noexcept;
 
     std::array<Voice, kMaxVoices> voices_{};
+    std::vector<float> piano_memory_; // PIANO delay lines, one block per voice
+    std::vector<float> resonance_memory_;
+    std::array<PianoResonance, kResonanceStages> resonance_{};
+    std::array<std::array<float, 64>, kResonanceStages> resonance_in_{};
+    std::array<std::array<std::uint64_t, 2>, kResonanceStages> resonance_sounding_{};
+    std::array<std::int8_t, kInstrumentSlots> slot_stage_{}; // resonance stage of each instrument, or -1
     int limit_ = 32;
     float sample_rate_ = 48000.0f;
     float attack_step_ = 0.0f;
     float release_coef_ = 0.0f;
     std::uint64_t next_order_ = 1;
+    std::uint64_t clock_ = 0; // frames rendered
     std::uint64_t steals_ = 0;
     bool sustain_ = false;
+    std::uint32_t pedal_buses_ = 0; // sequencer pedals, one bit per bus
     double pitch_ratio_ = 1.0;
     float vibrato_depth_ = 0.0f;
     double lfo_phase_ = 0.0;
     std::array<int, kInstrumentSlots> last_note_{}; // per instrument, for glide
     std::uint32_t seed_ = 0x1234567u;
+    int slot_limit_ = kMaxVoices; // polyphony of the instrument start_voice() is starting a note for
     bool strict_cmi_ = false;
     bool strict_gb_ = false;
     bool strict_snes_ = false;

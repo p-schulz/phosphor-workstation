@@ -29,7 +29,7 @@ Windows (from a "x64 Native Tools" prompt, or prefix each command with `tools\wi
     ctest --preset win-debug
     build\win-debug\phosphor.exe
 
-Linux / Raspberry Pi (64-bit; installs packages, builds, tests; details in [docs/linux.md](docs/linux.md)):
+Linux / Raspberry Pi (64-bit Debian or Arch; installs packages, builds, tests; details in [docs/linux.md](docs/linux.md)):
 
     tools/setup-linux.sh
     tools/run-linux.sh
@@ -139,6 +139,51 @@ The same page for a DRUM instrument: 16 synthesised (or sampled) pads with tune,
 |---|---|
 | ![Page 5 — Synth, drum kit, GREEN theme](docs/img/phosphor-page-5-drum.jpg) | ![Page 5 — Synth, drum kit, COLOR theme](docs/img/phosphor-page-5-drum-color.jpg) |
 
+### Page 5 — Modelled keys: PIANO and EPIANO
+
+Two instrument kinds that compute their sound instead of playing samples. **PIANO** is an acoustic grand built from
+physically modelled strings:
+- **Strings:** one to three strings per key, detuned against each other so they beat and decay in two stages, with
+  the stretched tuning of a real piano.
+- **Hammer:** a felt hammer that gets brighter the harder it strikes.
+- **Soundboard:** a generated soundboard (no recorded impulse responses).
+- **Dampers:** they fall when a key is released; the top keys from F6 up have none, so they ring on.
+- **Pedal:** while it is down, the other 87 strings answer what is played (sympathetic resonance).
+
+**EPIANO** models electric pianos: TINE (struck tine, magnetic pickup), REED (struck reed, electrostatic pickup) and
+FM (a 2-operator digital e-piano). For the classic stereo vibrato, put the new **TREMOLO** effect on the track's
+insert (Page M or `FX 1 TREMOLO`): RATE, DEPTH, and PHASE 0 for a tremolo or 180 for auto-pan.
+
+How to use them:
+- **Make one:** type `KIND PIANO` or `KIND EPIANO` for the current instrument. Or load a preset from the
+  library (Page 2, `LIBRARY`):
+  - Pianos: `GRAND`, `GRAND SOFT`, `UPRIGHT`
+  - Electric pianos: `TINE`, `TINE BARK`, `REED`, `FM KEYS`
+- **Shape it on Page 5:**
+  - `HARDNESS`: the hammer felt.
+  - `UNISON CT`: detune between a key's strings, so more beating.
+  - `INHARM X` and `STRETCH`: string stiffness and stretched tuning.
+  - `DECAY X`, `DAMPER MS` and `BRIGHT %`: how long notes ring, how fast they stop on release, and how bright they stay.
+  - `BODY %`: the soundboard.
+  - `RESONANCE %`: the sympathetic strings.
+  - `KEY NOISE %`: the thump of key and hammer.
+
+  `HARDNESS` and `BODY` rebuild the hammer tables in the background (about 0.3 s); the old sound plays until the new one
+  is ready. Level, pan, filter, velocity curve and `VOICES` (polyphony per instrument, default 32) stay on Page 7.
+- **Pedal:** CC 64 from a MIDI keyboard is the sustain pedal. In a song, draw the pedal on the track's CC 64 lane
+  (`PR AUTO 64`, high = down); it lifts when playback stops.
+- **Repeated notes:** striking a key that still sounds strikes it again in the same voice, as on a real piano. It uses
+  no extra voice and makes no click.
+- **Listen:** the example project **GRAND PIANO** plays one short piece per feature: pedalling, pp to ff, pedal and
+  resonance, repeated notes, the UPRIGHT, and GRAND SOFT. **ELECTRIC PIANO** plays one per e-piano preset: TINE through
+  the auto-pan, TINE BARK from clean to growling, REED through a tremolo, and FM KEYS through CHORUS.
+- **Check the CPU:** `phosphor --bench GRAND --pedal` measures CPU load on your machine
+  ([docs/linux.md](docs/linux.md) §6). On the Raspberry Pi / uConsole use `--buffer 512` for the headphone jack.
+
+| GREEN | COLOR |
+|---|---|
+| ![Page 5 — PIANO, GREEN theme](docs/img/phosphor-page-5-piano.jpg) | ![Page 5 — PIANO, COLOR theme](docs/img/phosphor-page-5-piano-color.jpg) |
+
 ### Page 6 — Waveform drawing
 
 Draw a wavetable segment freehand or with lines, smooth it, copy it or interpolate between segments.
@@ -217,7 +262,7 @@ Eight loop slots that follow the tempo (VARISPEED, STRETCH or SLICE) with launch
 
 ### Page M — Mixer
 
-Sixteen tracks with meters, faders, pan, mute / solo, two inserts and two sends each; master inserts and the returns; the panel edits the focused effect.
+Sixteen tracks with meters, faders, pan, mute / solo, two inserts and two sends each; master inserts and the returns; the panel edits the focused effect. For a wider stereo image put **WIDE** on an insert (`FX 1 WIDE`): WIDTH scales the side, MONO keeps the bass centred, SPACE widens mono sources; the mono sum stays unchanged.
 
 | GREEN | COLOR |
 |---|---|

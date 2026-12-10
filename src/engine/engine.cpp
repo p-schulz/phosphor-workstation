@@ -298,7 +298,8 @@ void Engine::process(float* out, std::uint32_t frames, std::uint32_t channels, s
 bool Engine::voices_covered_by(const EngineSnapshot& s) const noexcept {
     return voices_.all_resources([&](const void* p) {
         for (const auto& b : s.instruments) {
-            if (b.sample == p || b.tables == p || b.brr == p) {
+            if (b.sample == p || b.tables == p || b.brr == p ||
+                (b.piano_tables && b.piano_tables->excitation.get() == p)) {
                 return true;
             }
         }

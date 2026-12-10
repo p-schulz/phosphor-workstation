@@ -43,6 +43,37 @@ private:
     Ramp mix_;
 };
 
+// TREMOLO (M12): a sine LFO on the level of each side; PHASE offsets the right side's LFO, so 0 is a
+// plain tremolo and 180 an auto-pan, as in the stereo vibrato of the 1970s suitcase e-pianos.
+class TremoloFx final : public FxUnit {
+public:
+    explicit TremoloFx(float rate) : FxUnit(model::FxType::Tremolo, rate) {}
+    void process(float* l, float* r, std::size_t frames, const FxContext& ctx) noexcept override;
+    void reset() noexcept override { phase_ = 0.0; }
+
+private:
+    double phase_ = 0.0; // cycles, 0..1
+    Ramp depth_;
+    Ramp offset_; // PHASE in cycles
+};
+
+// WIDE: mid/side stereo widener. Only the side changes (WIDTH gain, SPACE adds the mid delayed by TIME
+// ms, MONO high-passes it), so L + R, the mono sum, is the input's at every setting.
+class WideFx final : public FxUnit {
+public:
+    explicit WideFx(float rate);
+    void process(float* l, float* r, std::size_t frames, const FxContext& ctx) noexcept override;
+    void reset() noexcept override;
+
+private:
+    DelayLine line_;
+    Svf bass_; // side high-pass at MONO Hz
+    Ramp width_;
+    Ramp space_;
+    Ramp delay_; // TIME in frames
+    Ramp mono_;  // 0 = MONO off, 1 = on; fades the high-pass in and out
+};
+
 class CrushFx final : public FxUnit {
 public:
     explicit CrushFx(float rate) : FxUnit(model::FxType::Crush, rate) {}

@@ -6,20 +6,18 @@
 #include <string>
 #include <vector>
 
-#include "plugins/vst3/vst3_plugin.h"
+#include "plugins/plugin_class.h"
 
 // The plugin catalog (M10, docs/plugins.md §5): what the last scan found, kept in plugins.json in the
 // settings folder. A module is scanned again only when its files changed; one that crashed or hung
 // the scan stays blocked until a rescan with `retry_blocked`. UI thread.
 namespace phos::plugins {
 
-using PluginClass = vst3::ClassEntry; // the same fields serve every format
-
 enum class ModuleStatus { Ok, Failed, Blocked };
 
 struct CatalogModule {
-    std::string format; // "VST3"
-    std::string path;
+    std::string format; // "VST3", "LV2"
+    std::string path; // VST3: the .vst3 bundle; LV2: the .lv2 bundle folder
     std::int64_t stamp = 0; // newest modification time of the module's files
     ModuleStatus status = ModuleStatus::Ok;
     std::string error;
@@ -73,6 +71,8 @@ bool scan_result_from_json(const std::string& text, ScanResult& out);
 int run_child(const std::vector<std::string>& argv, int timeout_ms);
 
 // The runner the app uses: `exe --scan-plugin <path> --format <format> --out <tmp>` in a child process.
-ScanRunner child_runner(const std::string& exe, const std::filesystem::path& tmp_dir, int timeout_ms = 60000);
+// The timeout is per module: an LV2 bundle can hold over a hundred plugins (LSP 1.2.5: 134, 45 s on a
+// Raspberry Pi 5), so a hung module costs up to three minutes once before it is blocked.
+ScanRunner child_runner(const std::string& exe, const std::filesystem::path& tmp_dir, int timeout_ms = 180000);
 
 } // namespace phos::plugins

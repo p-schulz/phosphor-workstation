@@ -73,6 +73,7 @@ const char* midi_dest_name(MidiDest d); // "INT", "EXT", "BOTH"
 // Controllers automation also applies inside PHOSPHOR (all of them go to a MIDI output).
 inline constexpr int kCcModWheel = 1;
 inline constexpr int kCcVolume = 7;
+inline constexpr int kCcSustain = 64; // a CC 64 lane is the track's sustain pedal (M12)
 inline constexpr int kCcPan = 10;
 inline constexpr int kCcExpression = 11;
 

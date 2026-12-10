@@ -470,6 +470,7 @@ int shots(const fs::path& dir) {
         {"page-7-sample", "7", "", -1, "", "tests/fixtures/loop_forward.wav"},
         {"page-5", "5", ex + "WAVEFORMS.phosphor", 6},
         {"page-5-drum", "5", ex + "GATED DRUMS.phosphor", 0},
+        {"page-5-piano", "5", ex + "GRAND PIANO.phosphor", 0},
         {"page-4", "4", ex + "WAVEFORMS.phosphor", 14},
         {"page-6", "6", ex + "WAVEFORMS.phosphor", 14},
         {"page-0", "0", ex + "WAVEFORMS.phosphor", 14},

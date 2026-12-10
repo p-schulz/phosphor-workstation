@@ -54,6 +54,15 @@ public:
     // Renders every missing cache for `bpm10` right away (offline renders and tests).
     void stretch_now(const model::Document& doc, int bpm10, std::uint32_t sample_rate);
 
+    // PIANO string and excitation tables (M12) are built off the UI thread the same way: what
+    // instrument `slot` needs at `rate` (nullopt: not PIANO, or up to date), the caches a job starts
+    // from, the result. Until then a build keeps the slot's previous tables (silent if none).
+    std::optional<PianoTableKey> piano_wanted(const model::Document& doc, int slot, std::uint32_t rate) const;
+    PianoCache piano_cache() const { return piano_cache_; }
+    void set_piano(int slot, const PianoTableKey& key, std::shared_ptr<const PianoTables> tables, PianoCache cache);
+    // Builds every missing PIANO table right away (offline renders and tests).
+    void piano_now(const model::Document& doc, std::uint32_t rate);
+
 private:
     struct FxEntry {
         model::FxType type = model::FxType::Off;
@@ -85,6 +94,10 @@ private:
     std::vector<PluginEntry> plugins_;
     std::array<std::pair<model::WavetableRef, std::shared_ptr<const WaveTables>>, model::kInstruments> tables_{};
     std::array<std::pair<StretchKey, model::SampleRef>, model::kLoopSlots> stretch_{};
+    // PIANO tables per instrument with the parameters they were built for; the slow parts
+    // (dispersion fits, excitation) are shared through piano_cache_.
+    std::array<std::pair<PianoTableKey, std::shared_ptr<const PianoTables>>, model::kInstruments> piano_{};
+    PianoCache piano_cache_;
 };
 
 } // namespace phos::engine

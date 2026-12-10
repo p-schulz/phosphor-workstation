@@ -42,12 +42,17 @@ struct SamplerParams {
     Adsr filter_env{2.0f, 300.0f, 0.0f, 200.0f};
     float vel_to_amp = 1.0f;   // 0..1
     float vel_to_cutoff = 0.0f; // octaves at full velocity, 0..4
+    int polyphony = kDefaultPolyphony; // voices this instrument may hold, 1..kMaxPolyphony (PLAN.md §6.5)
+    static constexpr int kDefaultPolyphony = 32;
+    static constexpr int kMaxPolyphony = 64;
     friend bool operator==(const SamplerParams&, const SamplerParams&) = default;
 };
 
 // PLUGIN (M10): an external instrument plugin from the document's plugin table (Instrument::plugin).
-enum class InstrumentKind : std::uint8_t { Sampler, Wavetable, Synth, Drum, Gb, Snes, Plugin };
-const char* kind_name(InstrumentKind k); // "SAMPLER", "WAVE", "SYNTH", "DRUM", "GB", "SNES", "PLUGIN"
+// EPIANO and PIANO (M12): modelled keys, PLAN.md §7.3.
+enum class InstrumentKind : std::uint8_t { Sampler, Wavetable, Synth, Drum, Gb, Snes, Plugin, Epiano, Piano };
+// "SAMPLER", "WAVE", "SYNTH", "DRUM", "GB", "SNES", "PLUGIN", "EPIANO", "PIANO"
+const char* kind_name(InstrumentKind k);
 
 // WAVETABLE (PLAN.md §7.3): up to 128 segments of one 128-sample cycle each. `harmonics` are the
 // 32 harmonic amplitudes per segment (Pages 4 and 0) that COMPUTE turns into `wave`; Page 6 draws
@@ -100,6 +105,38 @@ struct SynthParams {
     friend bool operator==(const SynthParams&, const SynthParams&) = default;
 };
 
+// EPIANO (PLAN.md §7.3): hammer -> modal tine or reed -> pickup -> damper; or 2-operator FM.
+enum class EpianoModel : std::uint8_t { Tine, Reed, Fm };
+struct EpianoParams {
+    EpianoModel model = EpianoModel::Tine;
+    float hardness = 0.5f;    // 0..1: shorter hammer contact, brighter
+    float bell = 0.5f;        // 0..1: level of the upper (inharmonic) tine / reed modes
+    float decay = 1.0f;       // 0.25..4: scales every mode's T60
+    float pickup = 0.6f;      // 0..1: tine offset from the pickup axis (0 = centred: octave, hollow)
+    float drive = 0.4f;       // 0..1: swing relative to the pickup (bark, growl)
+    float damper_ms = 150.0f; // T60 after note-off, 20..2000
+    float noise = 0.3f;       // 0..1: damper thump at note-off
+    float fm_ratio = 14.0f;   // FM: modulator / carrier, 0.5..20
+    float fm_index = 1.0f;    // FM: peak modulation index at full velocity, 0..10
+    friend bool operator==(const EpianoParams&, const EpianoParams&) = default;
+};
+const char* epiano_model_name(EpianoModel m); // "TINE", "REED", "FM"
+
+// PIANO (PLAN.md §7.3): commuted waveguide strings.
+struct PianoParams {
+    float hardness = 0.5f;     // 0..1: felt stiffness (brightness rises faster with velocity)
+    float unison_cents = 0.8f; // 0..5: detune between the strings of one key
+    float inharm = 1.0f;       // 0..2: scales the per-key inharmonicity B
+    bool stretch = true;       // tune fundamentals to the stretched octaves B implies
+    float decay = 1.0f;        // 0.25..4: scales the string losses' T60
+    float damper_ms = 250.0f;  // T60 after note-off, 20..2000 (keys above 88 have no damper)
+    float body = 0.6f;         // 0..1: soundboard share of the excitation
+    float resonance = 0.3f;    // 0..1: sympathetic strings while the pedal is down
+    float key_noise = 0.2f;    // 0..1: key and hammer thump
+    float bright = 0.5f;       // 0..1: high-frequency loss of the strings
+    friend bool operator==(const PianoParams&, const PianoParams&) = default;
+};
+
 enum class DrumType : std::uint8_t { Off, Kick, Snare, Hat, Clap, Chip, Tom, Sample };
 const char* drum_type_name(DrumType t);
 
@@ -134,6 +171,8 @@ struct Instrument {
     GbParams gb;
     SnesParams snes;
     BrrRef brr; // SNES: the BRR copy of `sample` at snes source rate
+    EpianoParams epiano;
+    PianoParams piano;
     std::uint32_t plugin = 0; // PLUGIN: uid in Document::plugins (model/plugin.h)
     // Nothing to play: a SAMPLER without a sample, a WAVETABLE without segments, a PLUGIN without a
     // plugin. SYNTH and DRUM always play.

@@ -336,7 +336,8 @@ private:
         title += model::fx_name(slot->type);
         widgets::frame(c, ui, gfx::Rect{2, py(25) + 6, kCanvasW - 4, py(28) - 2 - (py(25) + 6)}, title);
         if (slot->type == model::FxType::Off) {
-            widgets::small_text(c, ui, px(2), py(26) + 4, "OFF. +/- ON THE STRIP PICKS ONE: CHORUS TAPE CRUSH LOFI PLATE DELAY DUCK GATE",
+            widgets::small_text(c, ui, px(2), py(26) + 4,
+                                "OFF. +/- PICKS ONE: CHORUS TAPE CRUSH LOFI PLATE DELAY DUCK GATE TREMOLO WIDE",
                                 gfx::kInkDim);
             return;
         }

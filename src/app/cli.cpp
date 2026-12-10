@@ -30,6 +30,12 @@ const char* cli_usage() {
            "                                   play C4 into a scanned plugin in real time (after <s>\n"
            "                                   of warm-up, default 2) and report level, CPU and\n"
            "                                   audio-thread allocations\n"
+           "  --bench <preset> [--voices <n>] [--buffer <frames>] [--pedal] [--rate <hz>] [--seconds <s>]\n"
+           "                                   keep <n> voices of a modelled-keys preset (GRAND, GRAND SOFT,\n"
+           "                                   UPRIGHT, TINE, TINE BARK, REED, FM KEYS) sounding, one buffer\n"
+           "                                   at a time at the real-time pace (default 32 voices, 128\n"
+           "                                   frames, 48 kHz, 60 s); prints CPU of one core, the slowest\n"
+           "                                   buffer, buffers over budget, SoC temperature and clock every 10 s\n"
            "  --version, --help\n";
 }
 
@@ -144,6 +150,24 @@ std::optional<CliOptions> parse_cli(int argc, char** argv, std::string* error) {
             ok = value(o.probe_plugin);
         } else if (a == "--rescan") {
             o.rescan = true;
+        } else if (a == "--bench") {
+            ok = value(o.bench);
+        } else if (a == "--voices" || a == "--buffer") {
+            std::string v;
+            ok = value(v);
+            int n = 0;
+            try {
+                n = std::stoi(v);
+            } catch (...) {
+                ok = false;
+            }
+            if (!ok || n < 1 || n > 4096) {
+                *error = std::string(a) + " expects a number";
+                return std::nullopt;
+            }
+            (a == "--voices" ? o.voices : o.buffer) = n;
+        } else if (a == "--pedal") {
+            o.pedal = true;
         } else if (a == "--latency-report") {
             o.latency_report = true;
         } else {

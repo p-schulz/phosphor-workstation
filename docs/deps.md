@@ -18,6 +18,17 @@ anything: no GPL/LGPL without explicit approval (CLAUDE.md).
 | Signalsmith Linear | 0.6.4 (pulled in by Stretch; declared first so only this pin is used) | FetchContent git (shallow), header only; uses Apple's Accelerate framework on macOS | MIT | Signalsmith Stretch (STFT / FFT) | M7 |
 | r8brain-free-src | version-6.5 (built-in Ooura FFT, no PFFFT) | FetchContent git (shallow), `r8bbase.cpp` compiled here | MIT (Ooura FFT: free use with notice) | import resampling (`CDSPResampler24`) | M3 |
 | VST3 SDK (pluginterfaces, public.sdk) | v3.8.1_build_84 | FetchContent git (shallow, two submodules; the SDK's own CMake is skipped), hosting sources compiled into `vst3_hosting` | MIT (since 3.8) | `phosphor_plugins` (VST3 hosting), test plugin in `tests/plugins` | M10 |
+| LV2 (headers) | v1.18.10 | FetchContent git (shallow; meson build skipped), `include/` only (`lv2_headers`) | ISC | `phosphor_plugins` (LV2 hosting), test plugins in `tests/plugins` | M10 |
+| lilv | v0.28.0 | FetchContent git (shallow; meson build skipped), static library built here | ISC | `phosphor_plugins` (LV2 discovery, instances, state) | M10 |
+| serd | v0.32.10 | same | ISC | lilv (Turtle) | M10 |
+| sord | v0.16.22 | same | ISC | lilv (RDF store) | M10 |
+| sratom | v0.6.22 | same | ISC | lilv (atoms in state) | M10 |
+| zix | v0.8.2 | same (no thread or semaphore sources) | ISC | lilv, serd, sord | M10 |
+
+The LV2 libraries configure themselves through `__has_include` (their `*_config.h`), so each is one static
+library built by `cmake/Dependencies.cmake` without meson. lilv's default search path is set at build time
+(`LILV_DEFAULT_LV2_PATH`, with Debian's multiarch folders on Linux) and PHOSPHOR's bundle finder uses the
+same list. Not built on Windows yet (M11).
 
 Build-time only (not linked): CMake ≥ 3.24, Ninja, clang-format with git-clang-format (optional `format` / `format_branch` targets; changed lines only). TeX Live / MacTeX with pgfplots and latexmk (optional `manual` target, docs/manual).
 
