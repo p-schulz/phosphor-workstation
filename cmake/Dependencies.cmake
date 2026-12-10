@@ -63,15 +63,20 @@ FetchContent_Declare(signalsmith-linear
     GIT_REPOSITORY https://github.com/Signalsmith-Audio/linear.git
     GIT_TAG 0.6.4
     GIT_SHALLOW TRUE
-    GIT_SUBMODULES ""
-    SYSTEM)
+    GIT_SUBMODULES "")
 FetchContent_Declare(signalsmith-stretch
     GIT_REPOSITORY https://github.com/Signalsmith-Audio/signalsmith-stretch.git
     GIT_TAG 1.4.0
     GIT_SHALLOW TRUE
-    GIT_SUBMODULES ""
-    SYSTEM)
+    GIT_SUBMODULES "")
 FetchContent_MakeAvailable(signalsmith-linear signalsmith-stretch)
+# Their headers are marked SYSTEM on the targets, not with FetchContent_Declare(... SYSTEM): CMake 3.25
+# (Debian bookworm, the Pi) drops the empty GIT_SUBMODULES "" when it forwards the arguments, so SYSTEM
+# was taken as a submodule path and the clone failed. Keep GIT_SUBMODULES "" the last argument.
+foreach(target IN ITEMS signalsmith-linear signalsmith-stretch)
+    get_target_property(dirs ${target} INTERFACE_INCLUDE_DIRECTORIES)
+    set_target_properties(${target} PROPERTIES INTERFACE_SYSTEM_INCLUDE_DIRECTORIES "${dirs}")
+endforeach()
 
 if(PHOS_BUILD_APP)
     # GLFW — zlib
